@@ -1,0 +1,191 @@
+"use client";
+
+import { ShoppingBag, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { BillTotals } from "@/components/customer/bill-totals";
+import { QuantityStepper } from "@/components/customer/quantity-stepper";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Loader } from "@/components/shared/loader";
+import { Price } from "@/components/shared/price";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { getOrderStorageKey, getTableOrderPath } from "@/lib/order-tracking";
+import { getCartTotals, type CartItem, type CartStore } from "@/store/cart";
+import { MAX_GUEST_NAME_LENGTH, MAX_GUEST_PHONE_LENGTH, MAX_ORDER_NOTE_LENGTH } from "@/validations/order";
+
+type CartCheckoutProps = {
+  cart: CartStore;
+  restaurantId: string;
+  tableId: string;
+  taxPercent: number;
+  initialGuest: { name: string; phone: string };
+  items: CartItem[];
+  availableItems: ReadonlySet<string>;
+};
+
+export function CartCheckout({
+  cart, restaurantId, tableId, taxPercent, initialGuest, items, availableItems,
+}: CartCheckoutProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const browseButton = useRef<HTMLButtonElement>(null);
+  const placing = useRef(false);
+  const headingId = useId();
+  const router = useRouter();
+  const { updateQuantity, setNote, clear } = cart.getState();
+  const [guestName, setGuestName] = useState(initialGuest.name);
+  const [guestPhone, setGuestPhone] = useState(initialGuest.phone);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const totals = getCartTotals(items, taxPercent);
+  const hasUnavailable = items.some((item) => !availableItems.has(item.menuItemId));
+
+  useEffect(() => {
+    if (items.length === 0 && dialog.current?.open) browseButton.current?.focus();
+  }, [items.length]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (placing.current || items.length === 0 || hasUnavailable) return;
+    placing.current = true;
+    setIsSubmitting(true);
+    setError("");
+
+    let orderId: string;
+    const fallback = "Couldn’t place your order. Check your connection and try again.";
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          restaurantId, tableId, guestName, guestPhone,
+          items: items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
+        }),
+      }).catch(() => { throw new Error(fallback); });
+      const body = await response.json() as { success: boolean; data?: { orderId: string }; error?: string };
+      if (!response.ok || !body.success || !body.data?.orderId) {
+        throw new Error(body.error || fallback);
+      }
+      orderId = body.data.orderId;
+    } catch (cause) {
+      setError(cause instanceof Error && !(cause instanceof SyntaxError)
+        ? cause.message : fallback);
+      placing.current = false;
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      clear();
+      localStorage.setItem(getOrderStorageKey(restaurantId, tableId), orderId);
+    } catch {
+      // Browser storage may be unavailable even though the order was accepted.
+    }
+
+    dialog.current?.close();
+    router.replace(getTableOrderPath(restaurantId, tableId, orderId));
+  }
+
+  return (
+    <>
+      {totals.itemCount > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-8">
+          <Button type="button" onClick={() => dialog.current?.showModal()}
+            className="mx-auto flex h-auto min-h-14 w-full max-w-2xl flex-wrap justify-between gap-1.5 px-4 py-3 text-left"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingBag aria-hidden="true" className="size-4" />
+              View cart
+            </span>
+            <span className="text-right">
+              {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"} · <Price amount={totals.total} />
+            </span>
+          </Button>
+        </div>
+      )}
+
+      <dialog
+        ref={dialog}
+        aria-labelledby={headingId}
+        onCancel={(event) => { if (placing.current) event.preventDefault(); }}
+        className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-overlay border border-border bg-card p-0 text-foreground shadow-overlay open:flex backdrop:bg-scrim sm:bottom-4 sm:rounded-overlay"
+      >
+        <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-2.5">
+          <h2 id={headingId} className="font-display text-section text-primary">Your cart</h2>
+          <Button type="button" variant="quiet" className="size-11 px-0" aria-label="Close cart"
+            disabled={isSubmitting} onClick={() => dialog.current?.close()}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </Button>
+        </header>
+
+        {items.length > 0 ? (
+          <form onSubmit={submit} aria-busy={isSubmitting} className="flex min-h-0 flex-col">
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-5 px-5 py-4">
+                <ul className="divide-y divide-border">
+                  {items.map((item) => {
+                    const isAvailable = availableItems.has(item.menuItemId);
+                    return (
+                      <li key={item.menuItemId} className="space-y-3 py-4 first:pt-0">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="break-words font-semibold">{item.name}</h3>
+                            <p className="text-sm text-muted-foreground"><Price amount={item.unitPrice * item.quantity} /></p>
+                            {!isAvailable && <p className="text-sm text-destructive">Unavailable</p>}
+                          </div>
+                          <QuantityStepper name={item.name} quantity={item.quantity} canIncrease={isAvailable}
+                            onChange={(quantity) => updateQuantity(item.menuItemId, quantity)}
+                          />
+                        </div>
+                        <Label className="grid gap-1.5">
+                          <span>Note for {item.name}</span>
+                          <Input placeholder="e.g. less spicy" value={item.note} maxLength={MAX_ORDER_NOTE_LENGTH}
+                            onChange={(event) => setNote(item.menuItemId, event.target.value)}
+                          />
+                        </Label>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="border-t border-border pt-4 text-sm text-muted-foreground">Add your contact details if you’d like the restaurant to have them.</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Label className="grid gap-1.5">
+                    <span>Name (optional)</span>
+                    <Input autoComplete="name" value={guestName} maxLength={MAX_GUEST_NAME_LENGTH}
+                      onChange={(event) => setGuestName(event.target.value)}
+                    />
+                  </Label>
+                  <Label className="grid gap-1.5">
+                    <span>Phone (optional)</span>
+                    <Input type="tel" autoComplete="tel" value={guestPhone} maxLength={MAX_GUEST_PHONE_LENGTH}
+                      onChange={(event) => setGuestPhone(event.target.value)}
+                    />
+                  </Label>
+                </div>
+              </fieldset>
+            </div>
+            <footer className="shrink-0 space-y-3 border-t border-border bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <BillTotals subtotal={totals.subtotal} tax={totals.tax} total={totals.total} />
+              {hasUnavailable && <p className="text-sm text-destructive">Remove unavailable items to place your order.</p>}
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" className="w-full" disabled={isSubmitting || hasUnavailable}>
+                {isSubmitting ? <Loader label="Placing order" /> : "Place order"}
+              </Button>
+            </footer>
+          </form>
+        ) : (
+          <div className="overflow-y-auto p-5">
+            <EmptyState title="Your cart is empty" description="Browse the menu and add a dish to get started.">
+              <Button ref={browseButton} type="button" variant="secondary" onClick={() => {
+                dialog.current?.close();
+                document.getElementById("menu-dishes")?.focus();
+              }}>Browse menu</Button>
+            </EmptyState>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}

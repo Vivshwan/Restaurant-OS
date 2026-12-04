@@ -1,0 +1,51 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+}
+
+.code {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: white;
+  padding: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.code figcaption span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+@page table-qr-codes {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  .sheet {
+    page: table-qr-codes;
+    color: black;
+  }
+
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4mm;
+  }
+
+  .code {
+    break-inside: avoid;
+    border: 0.25mm solid #888;
+    border-radius: 0;
+    padding: 3mm;
+  }
+
+  .code img {
+    width: 36mm;
+    height: 36mm;
+  }
+}

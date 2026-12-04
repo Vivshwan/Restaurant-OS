@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+:root {
+  color-scheme: light;
+  --house-green: #225746;
+  --porcelain: #f4f7f5;
+  --ink: #1e2925;
+  --slate-blue: #315777;
+  --amber: #78520d;
+  --garnet: #a62b3b;
+  --background: var(--porcelain);
+  --foreground: var(--ink);
+  --card: white;
+  --muted: color-mix(in srgb, var(--ink) 5%, var(--porcelain));
+  --muted-foreground: color-mix(in srgb, var(--ink) 79%, var(--porcelain));
+  --border: color-mix(in srgb, var(--ink) 16%, var(--porcelain));
+  --control-border: color-mix(in srgb, var(--ink) 58%, var(--porcelain));
+  --primary: var(--house-green);
+  --primary-foreground: white;
+  --accent: var(--slate-blue);
+  --ring: var(--accent);
+  --success: var(--house-green);
+  --warning: var(--amber);
+  --destructive: var(--garnet);
+  --info-subtle: color-mix(in srgb, var(--accent) 9%, var(--card));
+  --success-subtle: color-mix(in srgb, var(--success) 9%, var(--card));
+  --warning-subtle: color-mix(in srgb, var(--warning) 9%, var(--card));
+  --danger-subtle: color-mix(in srgb, var(--destructive) 9%, var(--card));
+  --scrim: color-mix(in srgb, var(--ink) 48%, transparent);
+  --radius-detail: 4px;
+  --radius-control: 8px;
+  --radius-surface: 12px;
+  --radius-overlay: 16px;
+  --shadow-overlay: 0 12px 32px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-control-border: var(--control-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-info-subtle: var(--info-subtle);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-scrim: var(--scrim);
+  --font-sans: var(--font-instrument-sans, system-ui), system-ui, sans-serif;
+  --font-display: var(--font-newsreader, Georgia), Georgia, serif;
+  --text-display: 2.625rem;
+  --text-display--line-height: 1.2857;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 500;
+  --text-section: 1.75rem;
+  --text-section--line-height: 1.3214;
+  --text-section--letter-spacing: -0.015em;
+  --text-section--font-weight: 500;
+  --text-page: 1.625rem;
+  --text-page--line-height: 2rem;
+  --text-page--letter-spacing: -0.025em;
+  --text-page--font-weight: 650;
+  --text-panel: 1.125rem;
+  --text-panel--line-height: 1.5rem;
+  --text-panel--letter-spacing: -0.015em;
+  --text-panel--font-weight: 650;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
+  --text-meta--letter-spacing: 0.01em;
+  --text-meta--font-weight: 500;
+}
+
+@layer base {
+  body {
+    min-width: 320px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-instrument-sans, system-ui), system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+[data-sonner-toaster][data-sonner-theme].restaurant-toaster {
+  --border-radius: var(--radius-surface);
+  --normal-bg: var(--card);
+  --normal-text: var(--foreground);
+  --normal-border: var(--border);
+  --success-bg: var(--success-subtle);
+  --success-text: var(--success);
+  --success-border: var(--border);
+  --info-bg: var(--info-subtle);
+  --info-text: var(--accent);
+  --info-border: var(--border);
+  --warning-bg: var(--warning-subtle);
+  --warning-text: var(--warning);
+  --warning-border: var(--border);
+  --error-bg: var(--danger-subtle);
+  --error-text: var(--destructive);
+  --error-border: var(--border);
+  font-family: var(--font-instrument-sans), system-ui, sans-serif;
+}
+
+.restaurant-toaster [data-sonner-toast][data-styled="true"] {
+  box-shadow: var(--shadow-overlay);
+  animation: none;
+  transition: none;
+}
+
+.restaurant-toaster [data-sonner-toast][data-styled="true"] :is([data-icon], [data-button], [data-close-button]) {
+  animation: none;
+  transition: none;
+}
+
+.restaurant-toaster [data-sonner-toast][data-styled="true"] [data-description] {
+  color: inherit;
+}
+
+.restaurant-toaster [data-sonner-toast][data-styled="true"] :is([data-button], [data-close-button]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-photo {
+    animation: landing-reveal 220ms ease-out both;
+  }
+}
+
+@keyframes landing-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

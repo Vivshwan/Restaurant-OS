@@ -1,0 +1,28 @@
+import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
+import { getEnv } from "./src/lib/env";
+import { menuImageHosts } from "./src/lib/menu-image-hosts";
+
+const config: NextConfig = {
+  agentRules: false,
+  poweredByHeader: false,
+  images: {
+    remotePatterns: menuImageHosts.map((hostname) => ({ protocol: "https", hostname, port: "" })),
+  },
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }];
+  },
+};
+
+export default function nextConfig(phase: string) {
+  if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD || phase === PHASE_PRODUCTION_SERVER) getEnv();
+  return config;
+}
