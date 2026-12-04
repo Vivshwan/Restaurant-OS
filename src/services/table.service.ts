@@ -4,6 +4,7 @@ import { OrderStatus } from "@/generated/prisma/enums";
 import { AdminMutationError, isPrismaError } from "@/lib/admin-mutation";
 import { getTableMenuPath } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
+import { getBaseUrl } from "@/lib/qr";
 import { MAX_TABLE_NUMBER, type TableMutation } from "@/validations/table";
 
 export async function getAdminTables(restaurantId: string) {
@@ -29,13 +30,9 @@ export function getNextTableNumber(tables: AdminTable[]) {
 }
 
 export async function getTableQrCodes(restaurantId: string, tables: AdminTable[]) {
-  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  const baseUrl = configuredUrl ? URL.parse(configuredUrl) : null;
-  if (!baseUrl || !["http:", "https:"].includes(baseUrl.protocol) || baseUrl.search || baseUrl.hash || baseUrl.username || baseUrl.password) {
-    return null;
-  }
+  const base = await getBaseUrl();
+  if (!base) return null;
 
-  const base = baseUrl.href.replace(/\/+$/, "");
   return Promise.all(tables.map(async ({ id, number }) => {
     const url = `${base}${getTableMenuPath(restaurantId, id)}`;
     const png = await QRCode.toDataURL(url, { width: 384, margin: 4, errorCorrectionLevel: "M" });

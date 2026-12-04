@@ -11,6 +11,7 @@ import { getAdminTables, getTableQrCodes } from "@/services/table.service";
 import styles from "./print.module.css";
 
 export const metadata: Metadata = { title: "Print table QR codes" };
+export const dynamic = "force-dynamic";
 
 export default async function PrintTablesPage() {
   const restaurant = await getAdminRestaurant();

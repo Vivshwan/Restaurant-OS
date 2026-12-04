@@ -12,7 +12,7 @@ const schema = z.object({
   AUTH_SECRET: required,
   AUTH_URL: optionalWebUrl,
   NEXTAUTH_URL: optionalWebUrl,
-  NEXT_PUBLIC_APP_URL: webUrl,
+  NEXT_PUBLIC_APP_URL: z.preprocess((value) => typeof value === "string" ? value.trim() : value, optionalWebUrl),
   RAZORPAY_KEY_ID: razorpayKey,
   NEXT_PUBLIC_RAZORPAY_KEY_ID: razorpayKey,
   RAZORPAY_KEY_SECRET: required,

@@ -38,7 +38,7 @@ function QrDialog({ code }: { code: TableQrCode }) {
           <DialogDescription className="text-sm text-muted-foreground">Scan to open this table’s customer menu.</DialogDescription>
         </div>
         <Image unoptimized src={code.png} width={256} height={256} alt={`QR code for Table ${code.number}`} className="mx-auto" />
-        <a href={code.url} className="break-all text-center text-sm text-primary underline">{code.url}</a>
+        <p className="break-all text-center text-sm text-primary">{code.url}</p>
         <Button asChild className="justify-self-center"><a href={code.png} download={`table-${code.number}-qr.png`}>Download PNG</a></Button>
       </DialogContent>
     </Dialog>

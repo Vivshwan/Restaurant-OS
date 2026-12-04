@@ -8,6 +8,7 @@ import { getAdminTableActivity } from "@/services/order-admin.service";
 import { getNextTableNumber, getTableQrCodes } from "@/services/table.service";
 
 export const metadata: Metadata = { title: "Tables" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminTablesPage() {
   const restaurant = await getAdminRestaurant();
