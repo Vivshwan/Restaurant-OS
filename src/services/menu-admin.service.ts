@@ -284,6 +284,9 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
     case "archiveItem":
       await prisma.menuItem.update({ where: { id: input.id, restaurantId }, data: { isArchived: true } });
       return "Item archived.";
+    case "setItemImage":
+      await prisma.menuItem.update({ where: { id: input.id, restaurantId }, data: { imageUrl: input.imageUrl || null } });
+      return input.imageUrl ? "Dish image saved." : "Dish image removed.";
     case "createItem":
     case "updateItem": {
       const { categoryId, costPrice, imageUrl, isAvailable, recipes, badge, ...item } = input.item;

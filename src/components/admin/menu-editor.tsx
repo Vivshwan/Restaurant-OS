@@ -75,6 +75,46 @@ export function CategoryEditor({ category, nextSortOrder, pending, submit }: Edi
 
 type CategoryOption = Pick<AdminCategory, "id" | "name">;
 
+export function DishImageEditor({ item, pending, submit }: EditorProps & {
+  item: Pick<AdminMenuItem, "id" | "name" | "imageUrl">;
+}) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const action = item.imageUrl ? "Edit image" : "Add image";
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    const imageUrl = new FormData(event.currentTarget).get("imageUrl");
+    if (await submit({ action: "setItemImage", id: item.id, imageUrl }, setError)) setOpen(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={`${action} for ${item.name}`}>
+          {action}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle className="pr-6 text-lg font-semibold">{action} for {item.name}</DialogTitle>
+        <DialogDescription className="text-sm text-muted-foreground">
+          Paste a public image URL to show the photo on the customer menu. Clear the URL to remove the photo.
+        </DialogDescription>
+        <form className="space-y-4" onSubmit={save}>
+          <div className="grid gap-2">
+            <Label htmlFor={id}>Image URL</Label>
+            <Input id={id} name="imageUrl" type="url" maxLength={2048} defaultValue={item.imageUrl ?? ""} placeholder="https://…" />
+          </div>
+          <FormError message={error} />
+          <EditorButtons pending={pending} />
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function MenuItemEditor({ item, categoryId, categories, inventory, pending, submit }: EditorProps & {
   item?: AdminMenuItem;
   categoryId: string;

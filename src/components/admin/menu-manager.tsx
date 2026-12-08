@@ -2,7 +2,7 @@
 
 import { ConfirmArchive } from "@/components/admin/confirm-archive";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { CategoryEditor, MenuItemEditor, type EditorProps } from "@/components/admin/menu-editor";
+import { CategoryEditor, DishImageEditor, MenuItemEditor, type EditorProps } from "@/components/admin/menu-editor";
 import { ArchivedModifiers, ItemChoicesEditor, ModifierGroupsManager } from "@/components/admin/menu-choices-editor";
 import { AdminTable } from "@/components/admin/admin-table";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -129,6 +129,7 @@ export function MenuManager({ categories, inventory, groups }: {
                         <TableCell>
                           <div className="flex flex-wrap justify-end gap-2">
                             <MenuItemEditor item={item} categoryId={category.id} categories={options} inventory={inventory} {...editor} />
+                            <DishImageEditor item={item} {...editor} />
                             <ItemChoicesEditor item={item} groups={groups} {...editor} />
                             <ConfirmArchive label="Archive dish" title={`Archive dish ${item.name}?`}
                               description="This hides the dish from customers and preserves its choices and order history."
