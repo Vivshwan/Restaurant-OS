@@ -13,6 +13,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "db:seed-choices": "tsx prisma/seed-choices.ts",
     "db:seed-orders": "tsx prisma/seed-orders.ts"
   },
   "prisma": { "seed": "tsx prisma/seed.ts" },
