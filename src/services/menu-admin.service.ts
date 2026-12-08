@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { AdminMutationError, isPrismaError } from "@/lib/admin-mutation";
+import { dishImageSrc } from "@/lib/dish-image";
 import { prisma } from "@/lib/prisma";
 import { depletedIngredient, lockRestaurantStock } from "@/services/inventory-stock.service";
 import type { MenuMutation } from "@/validations/menu";
@@ -16,6 +17,7 @@ export async function getAdminMenu(restaurantId: string) {
         select: {
           id: true, categoryId: true, name: true, description: true, price: true,
           costPrice: true, isVeg: true, isAvailable: true, stockUnavailable: true, imageUrl: true, badge: true, isArchived: true,
+          updatedAt: true,
           orderItems: { take: 1, select: { id: true } },
           variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
           modifierGroups: { where: { group: { restaurantId } }, select: { groupId: true } },
@@ -32,8 +34,9 @@ export async function getAdminMenu(restaurantId: string) {
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
     hasOrderHistory: menuItems.some(({ orderItems }) => orderItems.length > 0),
-    items: menuItems.map(({ recipes, orderItems, variants, modifierGroups, ...item }) => ({
+    items: menuItems.map(({ recipes, orderItems, variants, modifierGroups, imageUrl, updatedAt, ...item }) => ({
       ...item, price: item.price.toFixed(2), costPrice: item.costPrice?.toFixed(2) ?? null,
+      imageUrl: dishImageSrc({ id: item.id, imageUrl, updatedAt }),
       hasOrderHistory: orderItems.length > 0,
       groupIds: modifierGroups.map(({ groupId }) => groupId),
       variants: variants.map((variant) => ({
@@ -290,7 +293,7 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
     case "createItem":
     case "updateItem": {
       const { categoryId, costPrice, imageUrl, isAvailable, recipes, badge, ...item } = input.item;
-      const data = { ...item, categoryId, costPrice: costPrice || null, imageUrl: imageUrl || null, badge: badge === undefined ? undefined : badge || null };
+      const data = { ...item, categoryId, costPrice: costPrice || null, imageUrl: imageUrl === "" ? null : imageUrl, badge: badge === undefined ? undefined : badge || null };
       try {
         return await prisma.$transaction(async (db) => {
           await lockRestaurantStock(db, restaurantId);

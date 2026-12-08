@@ -1,6 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { MenuRecipeFields } from "@/components/admin/menu-recipe-fields";
 import { FormError } from "@/components/admin/form-error";
 import { Button } from "@/components/ui/button";
@@ -10,16 +13,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type { AdminMutationSubmit } from "@/hooks/useAdminMutation";
+import { dishImageFileTypes, dishImagePath, dishImageUploadLimit } from "@/lib/dish-image";
 import type { InventoryOption } from "@/services/inventory-admin.service";
 import type { AdminCategory, AdminMenuItem } from "@/services/menu-admin.service";
 
 export type EditorProps = { pending: boolean; submit: AdminMutationSubmit };
 
-export function EditorButtons({ pending }: { pending: boolean }) {
+export function EditorButtons({ pending, disabled, label = "Save changes" }: { pending: boolean; disabled?: boolean; label?: string }) {
   return (
     <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
       <DialogClose asChild><Button type="button" variant="outline" disabled={pending}>Cancel</Button></DialogClose>
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
+      <Button type="submit" disabled={pending || disabled}>{pending ? "Saving…" : label}</Button>
     </div>
   );
 }
@@ -80,18 +84,55 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ file: File; preview: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const savedUpload = item.imageUrl?.startsWith(dishImagePath);
+  const [link, setLink] = useState(savedUpload ? "" : item.imageUrl ?? "");
+  const router = useRouter();
   const id = useId();
   const action = item.imageUrl ? "Edit image" : "Add image";
+  const busy = pending || uploading;
+  const preview = selection?.preview ?? item.imageUrl;
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const imageUrl = new FormData(event.currentTarget).get("imageUrl");
+  useEffect(() => () => { if (selection) URL.revokeObjectURL(selection.preview); }, [selection]);
+
+  async function saveLink(imageUrl: string) {
     if (await submit({ action: "setItemImage", id: item.id, imageUrl }, setError)) setOpen(false);
   }
 
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError(null);
+    if (!selection) {
+      if (!savedUpload || link.trim()) await saveLink(link);
+      return;
+    }
+    setUploading(true);
+    try {
+      const response = await fetch(`${dishImagePath}${encodeURIComponent(item.id)}`, { method: "POST", body: selection.file });
+      const result = await response.json() as { success: true; data: { message: string } } | { success: false; error: string };
+      if (!result.success) throw new Error(result.error);
+      if (!response.ok) throw new Error("Could not upload the photo. Try again.");
+      toast.success(result.data.message);
+      setOpen(false);
+      setSelection(null);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error && !(cause instanceof SyntaxError) ? cause.message : "Could not upload the photo. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
+    <Dialog open={open} onOpenChange={(value) => {
+      if (busy) return;
+      setError(null);
+      setSelection(null);
+      setLink(savedUpload ? "" : item.imageUrl ?? "");
+      setOpen(value);
+    }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={`${action} for ${item.name}`}>
           {action}
@@ -100,15 +141,37 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
       <DialogContent>
         <DialogTitle className="pr-6 text-lg font-semibold">{action} for {item.name}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          Paste a public image URL to show the photo on the customer menu. Clear the URL to remove the photo.
+          Choose a photo from your computer or paste a public image link.
         </DialogDescription>
         <form className="space-y-4" onSubmit={save}>
+          {preview && <Image src={preview} alt={`Photo of ${item.name}`} width={128} height={128}
+            unoptimized referrerPolicy="no-referrer" className="size-32 rounded-control bg-muted object-cover" />}
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-file`}>Upload from computer</Label>
+            <Input id={`${id}-file`} type="file" accept={dishImageFileTypes} disabled={busy} onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              setError(null);
+              if (file && file.size > dishImageUploadLimit) {
+                event.currentTarget.value = "";
+                setSelection(null);
+                setError("Choose an image no larger than 4 MB.");
+                return;
+              }
+              setSelection(file ? { file, preview: URL.createObjectURL(file) } : null);
+            }} />
+            <p className="text-sm text-muted-foreground">JPG, PNG or WebP, up to 4 MB.</p>
+          </div>
           <div className="grid gap-2">
             <Label htmlFor={id}>Image URL</Label>
-            <Input id={id} name="imageUrl" type="url" maxLength={2048} defaultValue={item.imageUrl ?? ""} placeholder="https://…" />
+            <Input id={id} type="url" maxLength={2048} value={link} placeholder="https://…"
+              disabled={busy || Boolean(selection)} onChange={(event) => setLink(event.target.value)} />
           </div>
           <FormError message={error} />
-          <EditorButtons pending={pending} />
+          {item.imageUrl && <Button type="button" variant="outline" disabled={busy} onClick={() => {
+            setError(null);
+            void saveLink("");
+          }}>Remove photo</Button>}
+          <EditorButtons pending={busy} disabled={savedUpload && !selection && !link.trim()} label={selection ? "Upload photo" : "Save changes"} />
         </form>
       </DialogContent>
     </Dialog>
@@ -132,7 +195,7 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
     const quantities = form.getAll("quantityRequired");
     const data = {
       name: form.get("name"), description: form.get("description"), categoryId: form.get("categoryId"),
-      price: form.get("price"), costPrice: form.get("costPrice"), imageUrl: form.get("imageUrl"), badge: form.get("badge"),
+      price: form.get("price"), costPrice: form.get("costPrice"), imageUrl: form.get("imageUrl") ?? undefined, badge: form.get("badge"),
       isVeg: form.has("isVeg"), isAvailable: form.has("isAvailable"),
       recipes: form.getAll("ingredientId").map((inventoryItemId, index) => ({ inventoryItemId, quantityRequired: quantities[index] })),
     };
@@ -185,8 +248,12 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
             <Input id={`${id}-badge`} name="badge" maxLength={40} defaultValue={item?.badge ?? ""} />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor={`${id}-image`}>Image URL (optional)</Label>
-            <Input id={`${id}-image`} name="imageUrl" type="url" maxLength={2048} defaultValue={item?.imageUrl ?? ""} />
+            {item?.imageUrl?.startsWith(dishImagePath)
+              ? <p className="text-sm text-muted-foreground">A photo is uploaded. Use Edit image to replace or remove it.</p>
+              : <>
+                <Label htmlFor={`${id}-image`}>Image URL (optional)</Label>
+                <Input id={`${id}-image`} name="imageUrl" type="url" maxLength={2048} defaultValue={item?.imageUrl ?? ""} />
+              </>}
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-3">
             <div className="flex items-center gap-2">

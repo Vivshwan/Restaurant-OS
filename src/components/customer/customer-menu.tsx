@@ -12,6 +12,7 @@ import { Price } from "@/components/shared/price";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { dishImagePath } from "@/lib/dish-image";
 import { evaluateMenuChoices, hasMenuChoices, type CustomerMenuData, type CustomerMenuItem } from "@/lib/menu-choices";
 import { menuImageHosts } from "@/lib/menu-image-hosts";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,8 @@ function MenuImage({ src, name }: { src: string | null; name: string }) {
   const [failedSrc, setFailedSrc] = useState<string>();
   const local = Boolean(src && /^\/(?![\\/])/.test(src));
   const remote = parseRemoteImage(src);
-  const optimized = local || (remote?.protocol === "https:" && remote.port === "" && menuImageHosts.includes(remote.hostname));
+  const optimized = (local && !src?.startsWith(dishImagePath)) ||
+    (remote?.protocol === "https:" && remote.port === "" && menuImageHosts.includes(remote.hostname));
 
   return (
     <div className="relative grid size-22 shrink-0 place-items-center overflow-hidden rounded-control bg-success-subtle sm:size-26">

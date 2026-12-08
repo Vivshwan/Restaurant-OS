@@ -1,3 +1,4 @@
+import { dishImageSrc } from "@/lib/dish-image";
 import { prisma } from "@/lib/prisma";
 
 export async function getMenu(restaurantId: string) {
@@ -16,6 +17,7 @@ export async function getMenu(restaurantId: string) {
           description: true,
           price: true,
           imageUrl: true,
+          updatedAt: true,
           isVeg: true,
           isAvailable: true,
           badge: true,
@@ -42,11 +44,12 @@ export async function getMenu(restaurantId: string) {
 
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
-    items: menuItems.map(({ price, variants, modifierGroups, ...item }) => {
+    items: menuItems.map(({ price, variants, modifierGroups, updatedAt, imageUrl, ...item }) => {
       const sizes = variants.filter(({ isAvailable }) => isAvailable)
         .map((variant) => ({ ...variant, price: variant.price.toNumber() }));
       return {
         ...item, price: price.toNumber(), variants: sizes,
+        imageUrl: dishImageSrc({ id: item.id, imageUrl, updatedAt }),
         isAvailable: item.isAvailable && (!variants.length || sizes.length > 0),
         fromPrice: sizes.length ? Math.min(...sizes.map((variant) => variant.price)) : price.toNumber(),
         modifierGroups: modifierGroups.map(({ sortOrder, group: { options, ...group } }) => ({
