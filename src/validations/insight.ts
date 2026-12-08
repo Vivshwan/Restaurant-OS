@@ -22,6 +22,7 @@ const reasonSchema = z.enum(["HIGH_PRICE_LOW_SALES", "DECLINING", "LOW_MARGIN", 
 export type InsightReason = z.infer<typeof reasonSchema>;
 const rankedItem = z.object({ name: z.string(), unitsSold: z.number() });
 const flaggedItem = rankedItem.extend({
+  menuItemId: z.string(),
   category: z.string(),
   price: z.number(),
   categoryAveragePrice: z.number(),
@@ -34,7 +35,7 @@ const flaggedItem = rankedItem.extend({
   reasons: z.array(reasonSchema),
   problem: z.string(),
 });
-export const insightFactsVersion = 2;
+export const insightFactsVersion = 3;
 export const insightFactsSchema = z.object({
   factsVersion: z.literal(insightFactsVersion),
   periodType: insightPeriodSchema,

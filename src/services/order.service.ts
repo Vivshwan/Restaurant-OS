@@ -2,14 +2,31 @@ import { randomUUID } from "node:crypto";
 import { OrderStatus, Prisma, TableStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
-import { MAX_ITEM_QUANTITY, MAX_ORDER_ITEMS, withinOrderLimits, type OrderInput } from "@/validations/order";
+import { OrderError, priceOrderItems } from "@/services/order-pricing.service";
+import { billLinesSchema, MAX_ITEM_QUANTITY, MAX_ORDER_ITEMS, type OrderInput } from "@/validations/order";
+
+export { OrderError } from "@/services/order-pricing.service";
 
 const activeStatuses = [OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.SERVED];
 
-export class OrderError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-  }
+const mergeFields = {
+  menuItemId: true, quantity: true, unitPrice: true, note: true, itemName: true,
+  variantId: true, variantName: true, selectedOptions: true, portionFactor: true,
+} satisfies Prisma.OrderItemSelect;
+
+function lineKey(line: Prisma.OrderItemGetPayload<{ select: typeof mergeFields }>) {
+  const options = Array.isArray(line.selectedOptions) ? line.selectedOptions : [];
+  const snapshots = options.map((option) => {
+    if (option && typeof option === "object" && !Array.isArray(option)) {
+      return JSON.stringify([option.optionId, option.name, option.priceDelta]);
+    }
+    return JSON.stringify([option]);
+  }).sort();
+  // Preserve separate notes, charged prices and snapshots when the catalog changes.
+  return JSON.stringify([
+    line.menuItemId, line.variantId, snapshots, line.note, line.unitPrice,
+    line.itemName, line.variantName, line.portionFactor,
+  ]);
 }
 
 export async function placeOrder(input: OrderInput, userId?: string) {
@@ -29,25 +46,18 @@ export async function placeOrder(input: OrderInput, userId?: string) {
     });
 
     await lockRestaurantStock(db, restaurantId);
-    const menuItems = await db.menuItem.findMany({
-      where: { restaurantId, id: { in: [...new Set(items.map((item) => item.menuItemId))] } },
-      select: { id: true, name: true, price: true, isAvailable: true },
-    });
-    const menuById = new Map(menuItems.map((item) => [item.id, item]));
-
-    const newItems = items.map(({ menuItemId, quantity, note }) => {
-      const item = menuById.get(menuItemId);
-      if (!item) throw new OrderError("An item is no longer on this menu.", 400);
-      if (!item.isAvailable) throw new OrderError(`${item.name} is unavailable.`, 409);
-      return { menuItemId, quantity, unitPrice: item.price, note: note || null };
-    });
+    const newItems = await priceOrderItems(db, restaurantId, items);
 
     const activeOrder = await db.order.findFirst({
       where: { restaurantId, tableId, status: { in: activeStatuses } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
         id: true, status: true, userId: true, guestName: true, guestPhone: true,
-        items: { take: MAX_ORDER_ITEMS + 1, select: { menuItemId: true, quantity: true, unitPrice: true } },
+        items: {
+          take: MAX_ORDER_ITEMS + 1,
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { ...mergeFields, id: true, stockDeducted: true },
+        },
         payments: { where: { provider: "razorpay" }, select: { id: true }, take: 1 },
       },
     });
@@ -56,9 +66,31 @@ export async function placeOrder(input: OrderInput, userId?: string) {
       throw new OrderError("Payment has started for this bill. Finish paying before placing another order.", 409);
     }
 
-    const combinedItems = [...(activeOrder?.items ?? []), ...newItems];
-    if (!withinOrderLimits(combinedItems)) {
-      throw new OrderError(`A bill can contain up to ${MAX_ORDER_ITEMS} lines and ${MAX_ITEM_QUANTITY} units of each item.`, 409);
+    const existingItems = activeOrder?.items ?? [];
+    const mergeable = new Map<string, { quantity: number; id?: string }>();
+    for (const item of existingItems) {
+      // A deducted line already has its stock movements recorded.
+      if (item.stockDeducted) continue;
+      const key = lineKey(item);
+      if (!mergeable.has(key)) mergeable.set(key, item);
+    }
+    const additions: typeof newItems = [];
+    const updates = new Map<string, number>();
+    for (const item of newItems) {
+      const key = lineKey(item);
+      const existing = mergeable.get(key);
+      if (existing) {
+        existing.quantity += item.quantity;
+        if (existing.id) updates.set(existing.id, existing.quantity);
+      } else {
+        additions.push(item);
+        mergeable.set(key, item);
+      }
+    }
+
+    const combinedItems = [...existingItems, ...additions];
+    if (!billLinesSchema.safeParse(combinedItems).success) {
+      throw new OrderError(`A bill can contain up to ${MAX_ORDER_ITEMS} lines and ${MAX_ITEM_QUANTITY} units per line.`, 409);
     }
     const subtotal = combinedItems.reduce(
       (sum, item) => sum.plus(item.unitPrice.times(item.quantity)),
@@ -82,12 +114,15 @@ export async function placeOrder(input: OrderInput, userId?: string) {
       ? await db.order.update({ where: { id: activeOrder.id, restaurantId }, data, select: { id: true } })
       : await db.order.create({ data: { ...data, id: randomUUID(), restaurantId, tableId }, select: { id: true } });
 
-    const placedItems = await db.orderItem.createManyAndReturn({
-      data: newItems.map((item) => ({ ...item, orderId: order.id })),
+    for (const [id, quantity] of updates) {
+      await db.orderItem.update({ where: { id, orderId: order.id }, data: { quantity } });
+    }
+    const placedItems = additions.length ? await db.orderItem.createManyAndReturn({
+      data: additions.map((item) => ({ ...item, orderId: order.id })),
       select: { id: true },
-    });
+    }) : [];
     if (activeOrder?.status === OrderStatus.PREPARING || activeOrder?.status === OrderStatus.SERVED) {
-      await deductOrderStock(db, restaurantId, order.id, placedItems.map(({ id }) => id));
+      await deductOrderStock(db, restaurantId, order.id, [...updates.keys(), ...placedItems.map(({ id }) => id)]);
     }
 
     return { orderId: order.id };

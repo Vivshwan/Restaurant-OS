@@ -45,7 +45,11 @@ export async function computeFacts(
     getInsightFeedbackSummary(restaurantId, period, db),
     db.menuItem.findMany({
       where: { restaurantId },
-      select: { id: true, categoryId: true, price: true, costPrice: true, isAvailable: true, stockUnavailable: true },
+      select: {
+        id: true, categoryId: true, price: true, costPrice: true, isAvailable: true, stockUnavailable: true,
+        isArchived: true, category: { select: { isArchived: true } },
+        variants: { where: { isDefault: true }, select: { price: true }, take: 1 },
+      },
     }),
   ]);
   const previousUnits = new Map(previousSales.items.map((item) => [item.id, item.units]));
@@ -53,9 +57,8 @@ export async function computeFacts(
   const categoryPrices = new Map<string, { total: number; count: number }>();
   const items = sales.items.flatMap((item) => {
     const current = menuById.get(item.id);
-    if (!current) return [];
-    // Use the price customers paid during the period, or the menu price if it was unsold.
-    const price = item.units ? Number(item.revenue) / item.units : current.price.toNumber();
+    if (!current || (!item.units && (current.isArchived || current.category.isArchived))) return [];
+    const price = (current.variants[0]?.price ?? current.price).toNumber();
     const category = categoryPrices.get(current.categoryId) ?? { total: 0, count: 0 };
     category.total += price;
     category.count += 1;
@@ -69,14 +72,15 @@ export async function computeFacts(
     const priceChange = change(item.price, categoryAveragePrice);
     const prior = previousUnits.get(item.id) ?? 0;
     const unitsChange = change(item.units, prior);
-    const margin = item.current.costPrice !== null && item.price > 0
-      ? (item.price - item.current.costPrice.toNumber()) / item.price * 100 : null;
+    const realizedPrice = item.units ? Number(item.revenue) / item.units : item.price;
+    const margin = item.current.costPrice !== null && realizedPrice > 0
+      ? (realizedPrice - item.current.costPrice.toNumber()) / realizedPrice * 100 : null;
     const isAvailable = item.current.isAvailable && !item.current.stockUnavailable;
     const reasons: InsightReason[] = [];
     const claims: string[] = [];
     if (item.price > categoryAveragePrice * 1.2 && item.units <= quartile && priceChange !== null) {
       reasons.push("HIGH_PRICE_LOW_SALES");
-      claims.push(`sold ${item.units} units at ${round(priceChange)}% above its category’s average price`);
+      claims.push(`sold ${item.units} units and is priced ${round(priceChange)}% above its category’s average price`);
     }
     if (prior >= 5 && item.units < prior * 0.7 && unitsChange !== null) {
       reasons.push("DECLINING");
@@ -92,7 +96,8 @@ export async function computeFacts(
     }
     if (!reasons.length) return [];
     return [{
-      name: item.name, category: item.category, price: round(item.price), categoryAveragePrice: round(categoryAveragePrice),
+      menuItemId: item.id, name: item.name, category: item.category, price: round(item.price),
+      categoryAveragePrice: round(categoryAveragePrice),
       unitsSold: item.units, revenue: Number(item.revenue), previousUnitsSold: prior,
       unitsChangePercent: roundNullable(unitsChange), marginPercent: roundNullable(margin),
       priceVsCategoryPercent: roundNullable(priceChange), isAvailable, reasons, problem: `${item.name} ${claims.join(" and ")}.`,
@@ -172,6 +177,11 @@ export async function getCachedInsights(
   if (!row) return null;
   const facts = insightFactsSchema.safeParse(row.factsJson);
   if (!facts.success) return null;
+  const unsoldFlagIds = facts.data.flaggedItems.filter(({ unitsSold }) => unitsSold === 0).map(({ menuItemId }) => menuItemId);
+  if (unsoldFlagIds.length && await db.menuItem.findFirst({
+    where: { restaurantId, id: { in: unsoldFlagIds }, OR: [{ isArchived: true }, { category: { isArchived: true } }] },
+    select: { id: true },
+  })) return null;
   console.info("AI cache hit");
   return present(row, facts.data);
 }

@@ -2,9 +2,10 @@ import { expect, test, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { deductOrderStock } from "@/services/inventory-stock.service";
 
-function stockDatabase(balance: string, quantities: number[]) {
+function stockDatabase(balance: string, quantities: number[], portionFactor?: string) {
   const lines = quantities.map((quantity, index) => ({
     id: `line-${index}`, quantity, stockDeducted: false,
+    portionFactor: portionFactor ? new Prisma.Decimal(portionFactor) : null,
     menuItem: { recipes: [{
       inventoryItemId: "flour",
       quantityRequired: new Prisma.Decimal("0.125"),
@@ -35,6 +36,15 @@ test("deducts the recipe quantity for every portion", async () => {
   expect(quantity.toFixed(3)).toBe("0.625");
   expect(movement.quantityChange.toFixed(3)).toBe("-0.375");
   expect(movement.reason).toBeNull();
+});
+
+test("uses the saved variant portion factor even when the catalog variant is gone", async () => {
+  const { db, client } = stockDatabase("1.000", [2], "1.5");
+  await deductOrderStock(client, "restaurant", "order");
+  await deductOrderStock(client, "restaurant", "order");
+  const [{ data: [movement] }] = db.stockMovement.createMany.mock.calls[0];
+  expect(movement.quantityChange.toFixed(3)).toBe("-0.375");
+  expect(db.stockMovement.createMany).toHaveBeenCalledTimes(1);
 });
 
 test("shares the remaining balance between lines, records shortages, and skips deducted lines on retry", async () => {

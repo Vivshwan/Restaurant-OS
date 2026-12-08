@@ -8,15 +8,20 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/services/feedback-admin.service", () => ({ getInsightFeedbackSummary: vi.fn() }));
 vi.mock("@/services/report.service", () => ({ getReportItemSales: vi.fn(), getSalesReport: vi.fn() }));
 
-type CatalogItem = { name: string; category: string; price: number; units: number; cost?: number; prior?: number };
+type CatalogItem = {
+  name: string; category: string; price: number; units: number; cost?: number; prior?: number;
+  defaultPrice?: number; salePrice?: number; isArchived?: boolean;
+};
 
 function summarize(catalog: CatalogItem[]) {
-  const menu = catalog.map(({ name, category, price, cost }) => ({
+  const menu = catalog.map(({ name, category, price, cost, defaultPrice, isArchived = false }) => ({
     id: name, categoryId: category, price: new Prisma.Decimal(price),
     costPrice: cost === undefined ? null : new Prisma.Decimal(cost), isAvailable: true, stockUnavailable: false,
+    isArchived, category: { isArchived: false },
+    variants: defaultPrice === undefined ? [] : [{ price: new Prisma.Decimal(defaultPrice) }],
   }));
-  const items = catalog.map(({ name, category, price, units }) => ({
-    id: name, name, category, units, revenue: String(units * price), estimatedProfit: null,
+  const items = catalog.map(({ name, category, price, units, salePrice }) => ({
+    id: name, name, category, units, revenue: String(units * (salePrice ?? price)), estimatedProfit: null,
   }));
   vi.mocked(getSalesReport).mockResolvedValue({
     revenue: 110, orders: 10, averageOrderValue: 11, change: { revenue: 10, orders: 0, averageOrderValue: 10 },
@@ -57,6 +62,19 @@ test("flags high-priced low sellers, steep declines, and low margins while respe
     expect.objectContaining({ name: "Steep decline", unitsChangePercent: -40 }),
     expect.objectContaining({ name: "Low margin", marginPercent: 20 }),
   ]));
+});
+
+test("uses default variant prices for category comparisons and only flags archived items with period sales", async () => {
+  const facts = await summarize([
+    { name: "Pizza", category: "Mains", price: 8, defaultPrice: 16, salePrice: 40, units: 1 },
+    { name: "Pasta", category: "Mains", price: 8, units: 10 },
+    { name: "Archived with sales", category: "Sides", price: 10, units: 1, prior: 10, isArchived: true },
+    { name: "Archived without sales", category: "Sides", price: 10, units: 0, prior: 10, isArchived: true },
+  ]);
+  expect(facts.flaggedItems).toEqual([
+    expect.objectContaining({ name: "Archived with sales", reasons: ["DECLINING"] }),
+    expect.objectContaining({ name: "Pizza", price: 16, categoryAveragePrice: 12, revenue: 40 }),
+  ]);
 });
 
 // Known production issue. Binary floating-point comparisons can misclassify exact thresholds.

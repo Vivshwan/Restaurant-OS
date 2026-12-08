@@ -2,12 +2,13 @@ import { prisma } from "@/lib/prisma";
 
 export async function getMenu(restaurantId: string) {
   const categories = await prisma.category.findMany({
-    where: { restaurantId },
+    where: { restaurantId, isArchived: false },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
     select: {
       id: true,
       name: true,
       menuItems: {
+        where: { restaurantId, isArchived: false },
         orderBy: [{ name: "asc" }, { id: "asc" }],
         select: {
           id: true,
@@ -17,6 +18,22 @@ export async function getMenu(restaurantId: string) {
           imageUrl: true,
           isVeg: true,
           isAvailable: true,
+          badge: true,
+          variants: {
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: { id: true, name: true, price: true, isDefault: true, isAvailable: true, sortOrder: true },
+          },
+          modifierGroups: {
+            where: { group: { restaurantId } },
+            orderBy: [{ sortOrder: "asc" }, { group: { sortOrder: "asc" } }, { groupId: "asc" }],
+            select: { sortOrder: true, group: { select: {
+              id: true, name: true, selectionType: true, isRequired: true, minSelect: true, maxSelect: true,
+              options: {
+                orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+                select: { id: true, name: true, priceDelta: true, isVeg: true, isAvailable: true, sortOrder: true },
+              },
+            } } },
+          },
         },
       },
     },
@@ -24,6 +41,16 @@ export async function getMenu(restaurantId: string) {
 
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
-    items: menuItems.map((item) => ({ ...item, price: item.price.toNumber() })),
+    items: menuItems.map(({ price, variants, modifierGroups, ...item }) => {
+      const sizes = variants.map((variant) => ({ ...variant, price: variant.price.toNumber() }));
+      return {
+        ...item, price: price.toNumber(), variants: sizes,
+        fromPrice: sizes.length ? Math.min(...sizes.map((variant) => variant.price)) : price.toNumber(),
+        modifierGroups: modifierGroups.map(({ sortOrder, group: { options, ...group } }) => ({
+          ...group, sortOrder,
+          options: options.map((option) => ({ ...option, priceDelta: option.priceDelta.toNumber() })),
+        })),
+      };
+    }),
   }));
 }

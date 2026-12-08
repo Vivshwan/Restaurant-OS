@@ -51,7 +51,7 @@ export async function deductOrderStock(
     where,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
-      id: true, quantity: true,
+      id: true, quantity: true, portionFactor: true,
       menuItem: {
         select: {
           recipes: {
@@ -70,7 +70,8 @@ export async function deductOrderStock(
     for (const recipe of item.menuItem.recipes) {
       const id = recipe.inventoryItemId;
       const available = Prisma.Decimal.max(noStock, balances.get(id) ?? recipe.inventoryItem.quantity);
-      const requested = recipe.quantityRequired.times(item.quantity);
+      const requested = recipe.quantityRequired.times(item.quantity).times(item.portionFactor ?? 1)
+        .toDecimalPlaces(3, Prisma.Decimal.ROUND_HALF_UP);
       const used = Prisma.Decimal.min(available, requested);
       const shortage = requested.minus(used);
       balances.set(id, available.minus(used));

@@ -11,24 +11,19 @@ const tableScopeSchema = z.object({ restaurantId: id, tableId: id });
 export const orderScopeSchema = tableScopeSchema.extend({ orderId: id });
 export type OrderScope = z.infer<typeof orderScopeSchema>;
 
-export function withinOrderLimits(items: { menuItemId: string; quantity: number }[]) {
-  if (items.length > MAX_ORDER_ITEMS) return false;
-  const quantities = new Map<string, number>();
-  return items.every(({ menuItemId, quantity }) => {
-    const total = (quantities.get(menuItemId) ?? 0) + quantity;
-    quantities.set(menuItemId, total);
-    return total <= MAX_ITEM_QUANTITY;
-  });
-}
+const quantity = z.number().int().min(1).max(MAX_ITEM_QUANTITY);
+export const billLinesSchema = z.array(z.object({ quantity })).min(1).max(MAX_ORDER_ITEMS);
 
 export const orderSchema = tableScopeSchema.extend({
   items: z.array(z.object({
     menuItemId: id,
-    quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
+    variantId: id.optional(),
+    optionIds: z.array(id).default([]),
+    quantity,
     note: z.string().max(MAX_ORDER_NOTE_LENGTH).trim().optional(),
   })).min(1).max(MAX_ORDER_ITEMS),
   guestName: z.string().trim().max(MAX_GUEST_NAME_LENGTH).optional(),
   guestPhone: z.string().trim().max(MAX_GUEST_PHONE_LENGTH).optional(),
-}).refine(({ items }) => withinOrderLimits(items), `Order at most ${MAX_ITEM_QUANTITY} units of each item.`);
+});
 
 export type OrderInput = z.infer<typeof orderSchema>;

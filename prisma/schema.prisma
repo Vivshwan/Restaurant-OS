@@ -44,6 +44,11 @@ enum AiInsightPeriodType {
   MONTHLY
 }
 
+enum ModifierSelectionType {
+  SINGLE
+  MULTIPLE
+}
+
 model User {
   id           String       @id @default(cuid())
   name         String
@@ -68,6 +73,7 @@ model Restaurant {
   tables         Table[]
   categories     Category[]
   menuItems      MenuItem[]
+  modifierGroups ModifierGroup[]
   orders         Order[]
   inventoryItems InventoryItem[]
   aiInsights     AiInsight[]
@@ -98,6 +104,7 @@ model Category {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
   name         String
   sortOrder    Int        @default(0)
+  isArchived   Boolean    @default(false)
   menuItems    MenuItem[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
@@ -107,25 +114,87 @@ model Category {
 }
 
 model MenuItem {
-  id               String      @id @default(cuid())
+  id               String                  @id @default(cuid())
   restaurantId     String
-  restaurant       Restaurant  @relation(fields: [restaurantId], references: [id])
+  restaurant       Restaurant              @relation(fields: [restaurantId], references: [id])
   categoryId       String
-  category         Category    @relation(fields: [restaurantId, categoryId], references: [restaurantId, id])
+  category         Category                @relation(fields: [restaurantId, categoryId], references: [restaurantId, id])
   name             String
   description      String
-  price            Decimal     @db.Decimal(12, 2)
+  price            Decimal                 @db.Decimal(12, 2)
   imageUrl         String?
   isVeg            Boolean
-  isAvailable      Boolean     @default(true)
-  stockUnavailable Boolean     @default(false)
-  costPrice        Decimal?    @db.Decimal(12, 2)
+  isAvailable      Boolean                 @default(true)
+  stockUnavailable Boolean                 @default(false)
+  isArchived       Boolean                 @default(false)
+  badge            String?
+  costPrice        Decimal?                @db.Decimal(12, 2)
   orderItems       OrderItem[]
   recipes          Recipe[]
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  variants         MenuItemVariant[]
+  modifierGroups   MenuItemModifierGroup[]
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
 
   @@index([restaurantId, categoryId])
+}
+
+model MenuItemVariant {
+  id            String   @id @default(cuid())
+  menuItemId    String
+  menuItem      MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name          String
+  price         Decimal  @db.Decimal(12, 2)
+  costPrice     Decimal? @db.Decimal(12, 2)
+  portionFactor Decimal  @default(1) @db.Decimal(12, 3)
+  isDefault     Boolean  @default(false)
+  isAvailable   Boolean  @default(true)
+  sortOrder     Int      @default(0)
+
+  @@unique([menuItemId, name])
+  @@index([menuItemId, sortOrder])
+}
+
+model ModifierGroup {
+  id            String                  @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name          String
+  selectionType ModifierSelectionType
+  isRequired    Boolean                 @default(false)
+  minSelect     Int                     @default(0)
+  maxSelect     Int?
+  sortOrder     Int                     @default(0)
+  options       ModifierOption[]
+  menuItems     MenuItemModifierGroup[]
+
+  @@index([restaurantId, sortOrder])
+}
+
+model ModifierOption {
+  id          String        @id @default(cuid())
+  groupId     String
+  group       ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name        String
+  priceDelta  Decimal       @default(0) @db.Decimal(12, 2)
+  isVeg       Boolean
+  isAvailable Boolean       @default(true)
+  sortOrder   Int           @default(0)
+
+  @@unique([groupId, name])
+  @@index([groupId, sortOrder])
+}
+
+model MenuItemModifierGroup {
+  menuItemId String
+  menuItem   MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  groupId    String
+  group      ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sortOrder  Int           @default(0)
+
+  @@id([menuItemId, groupId])
+  @@index([menuItemId, sortOrder])
+  @@index([groupId])
 }
 
 model Order {
@@ -154,18 +223,23 @@ model Order {
 }
 
 model OrderItem {
-  id             String          @id @default(cuid())
-  orderId        String
-  order          Order           @relation(fields: [orderId], references: [id])
-  menuItemId     String
-  menuItem       MenuItem        @relation(fields: [menuItemId], references: [id])
-  quantity       Int
-  unitPrice      Decimal         @db.Decimal(12, 2)
-  note           String?
-  stockDeducted  Boolean         @default(false)
-  stockMovements StockMovement[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  orderId         String
+  order           Order           @relation(fields: [orderId], references: [id])
+  menuItemId      String
+  menuItem        MenuItem        @relation(fields: [menuItemId], references: [id])
+  quantity        Int
+  unitPrice       Decimal         @db.Decimal(12, 2)
+  itemName        String?
+  variantName     String?
+  variantId       String?
+  selectedOptions Json?
+  portionFactor   Decimal?        @db.Decimal(12, 3)
+  note            String?
+  stockDeducted   Boolean         @default(false)
+  stockMovements  StockMovement[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([orderId])
   @@index([menuItemId])
@@ -183,9 +257,9 @@ model Payment {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
+  @@unique([provider, providerPaymentId])
   @@index([orderId])
   @@index([provider, providerOrderId])
-  @@unique([provider, providerPaymentId])
 }
 
 model Feedback {

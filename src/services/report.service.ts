@@ -92,14 +92,22 @@ export async function getReportItemSales(restaurantId: string, period: ReportPer
       FROM "OrderItem" oi JOIN paid_orders o ON o.id = oi."orderId"
       GROUP BY oi."menuItemId"
     ),
+    sold_names AS (
+      SELECT DISTINCT ON (oi."menuItemId") oi."menuItemId", oi."itemName"
+      FROM "OrderItem" oi JOIN paid_orders o ON o.id = oi."orderId"
+      WHERE oi."itemName" IS NOT NULL
+      ORDER BY oi."menuItemId", oi."createdAt" DESC, oi.id DESC
+    ),
     item_sales AS (
-      SELECT m.id, m.name, c.id AS category_id, c.name AS category,
+      SELECT m.id, COALESCE(n."itemName", m.name) AS name, c.id AS category_id, c.name AS category,
         COALESCE(s.units, 0) AS units, COALESCE(s.revenue, 0) AS revenue,
         COALESCE(s.revenue, 0) - COALESCE(s.units, 0) * m."costPrice" AS profit
       FROM "MenuItem" m
       JOIN "Category" c ON c.id = m."categoryId" AND c."restaurantId" = m."restaurantId"
       LEFT JOIN sold s ON s."menuItemId" = m.id
+      LEFT JOIN sold_names n ON n."menuItemId" = m.id
       WHERE m."restaurantId" = ${restaurantId}
+        AND (s.units > 0 OR (NOT m."isArchived" AND NOT c."isArchived"))
     ),
     category_sales AS (
       SELECT category_id, category, sum(revenue) AS revenue

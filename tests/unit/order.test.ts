@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
+import { priceOrderItems } from "@/services/order-pricing.service";
 import { placeOrder } from "@/services/order.service";
 import { orderSchema } from "@/validations/order";
 
@@ -7,20 +8,40 @@ const transaction = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: transaction } }));
 
 const scope = { restaurantId: "restaurant", tableId: "table" };
+const category = { isArchived: false };
+const option = (id: string, name: string, price: string) => ({
+  id, name, priceDelta: new Prisma.Decimal(price), isAvailable: true,
+});
+const pizza = {
+  id: "pizza", name: "Margherita", price: new Prisma.Decimal("10.00"),
+  isAvailable: true, isArchived: false, stockUnavailable: false, category,
+  variants: [
+    { id: "regular", name: "Regular", price: new Prisma.Decimal("10.00"), isAvailable: true, portionFactor: new Prisma.Decimal(1) },
+    { id: "large", name: "Large", price: new Prisma.Decimal("20.00"), isAvailable: true, portionFactor: new Prisma.Decimal("1.5") },
+  ],
+  modifierGroups: [
+    { group: { name: "Crust", selectionType: "SINGLE", isRequired: true, minSelect: 0, maxSelect: null,
+      options: [option("thin", "Thin crust", "0.00"), option("stuffed", "Stuffed crust", "3.00")] } },
+    { group: { name: "Extras", selectionType: "MULTIPLE", isRequired: false, minSelect: 0, maxSelect: 2,
+      options: [option("olives", "Olives", "1.25"), option("cheese", "Cheese", "2.00"), option("dip", "Dip", "1.00")] } },
+  ],
+};
+const pizzaLine = { menuItemId: "pizza", variantId: "large", optionIds: ["stuffed", "olives"], quantity: 1 };
 
 function mockOrderDatabase(price: string, taxPercent: string, activeOrder: object | null = null) {
   const db = {
     $queryRaw: vi.fn(),
     table: { update: vi.fn().mockResolvedValue({ restaurant: { taxPercent: new Prisma.Decimal(taxPercent) } }) },
     menuItem: { findMany: vi.fn().mockResolvedValue([
-      { id: "nachos", name: "Nachos", price: new Prisma.Decimal(price), isAvailable: true },
+      { id: "nachos", name: "Nachos", price: new Prisma.Decimal(price), isAvailable: true,
+        category, variants: [], modifierGroups: [] },
     ]) },
     order: {
       findFirst: vi.fn().mockResolvedValue(activeOrder),
       create: vi.fn().mockResolvedValue({ id: "new-order" }),
       update: vi.fn().mockResolvedValue({ id: "open-order" }),
     },
-    orderItem: { createManyAndReturn: vi.fn().mockResolvedValue([{ id: "line" }]) },
+    orderItem: { createManyAndReturn: vi.fn().mockResolvedValue([{ id: "line" }]), update: vi.fn() },
   };
   transaction.mockImplementation((run: (client: typeof db) => unknown) => run(db));
   return db;
@@ -49,9 +70,73 @@ test("keeps saved prices on an open bill and rounds a half-paise of tax up", asy
     items: [{ menuItemId: "nachos", quantity: 3, unitPrice: new Prisma.Decimal("2.01") }],
     payments: [],
   });
-  await placeOrder({ ...scope, items: [{ menuItemId: "nachos", quantity: 4 }] });
+  await placeOrder(orderSchema.parse({ ...scope, items: [{ menuItemId: "nachos", quantity: 4 }] }));
 
   const [{ data: charge }] = db.order.update.mock.calls[0];
   expect([charge.subtotal.toFixed(2), charge.tax.toFixed(2), charge.total.toFixed(2)]).toEqual(["14.15", "1.42", "15.57"]);
   expect(db.order.create).not.toHaveBeenCalled();
+});
+
+function pricePizza(optionIds = pizzaLine.optionIds, isArchived = false, variantId: string | null = pizzaLine.variantId) {
+  const db = mockOrderDatabase("0", "0");
+  db.menuItem.findMany.mockResolvedValue([{ ...pizza, isArchived }]);
+  const input = orderSchema.parse({
+    ...scope, items: [{ ...pizzaLine, optionIds, variantId: variantId ?? undefined, unitPrice: "0.01" }],
+  });
+  return priceOrderItems(db as unknown as Prisma.TransactionClient, scope.restaurantId, input.items);
+}
+
+test("prices valid selections from the catalog and snapshots the names, options and portion", async () => {
+  const [line] = await pricePizza();
+  expect(line).toMatchObject({
+    itemName: "Margherita", variantName: "Large", variantId: "large",
+    selectedOptions: [
+      { optionId: "olives", name: "Olives", priceDelta: "1.25" },
+      { optionId: "stuffed", name: "Stuffed crust", priceDelta: "3.00" },
+    ],
+  });
+  expect(line.unitPrice.toFixed(2)).toBe("24.25");
+  expect(line.portionFactor?.toFixed(3)).toBe("1.500");
+});
+
+test.each([
+  [["olives"], "Choose at least 1 option(s) for Crust."],
+  [["thin", "stuffed"], "Choose at most 1 option(s) for Crust."],
+  [["thin", "olives", "cheese", "dip"], "Choose at most 2 option(s) for Extras."],
+  [["thin", "another-item-topping"], "An option does not belong to Margherita."],
+  [["thin", "olives", "olives"], "Choose each option only once."],
+])("rejects invalid option selections %j", async (optionIds, message) => {
+  await expect(pricePizza(optionIds)).rejects.toMatchObject({ status: 400, message });
+});
+
+test("requires an available size belonging to the item", async () => {
+  await expect(pricePizza(undefined, false, null)).rejects.toThrow("Choose a size for Margherita.");
+  await expect(pricePizza(undefined, false, "another-item-size")).rejects.toThrow("That size does not belong to Margherita.");
+  const db = mockOrderDatabase("0", "0");
+  db.menuItem.findMany.mockResolvedValue([{ ...pizza, variants: [{ ...pizza.variants[1], isAvailable: false }] }]);
+  await expect(placeOrder({ ...scope, items: [pizzaLine] })).rejects.toMatchObject({ status: 409, message: "Large is unavailable." });
+});
+
+test("rejects an archived item even when it is marked available", async () => {
+  await expect(pricePizza(undefined, true)).rejects.toMatchObject({ status: 409, message: "Margherita is unavailable." });
+});
+
+test("merges matching pending lines with reordered options and keeps different sizes and extras separate", async () => {
+  const db = mockOrderDatabase("0", "0", {
+    id: "open-order", status: "PLACED", payments: [],
+    items: [{
+      id: "existing-line", menuItemId: "pizza", itemName: "Margherita", variantId: "large", variantName: "Large",
+      quantity: 2, unitPrice: new Prisma.Decimal("24.25"), portionFactor: new Prisma.Decimal("1.5"), note: null,
+      selectedOptions: [
+        { priceDelta: "3.00", name: "Stuffed crust", optionId: "stuffed" },
+        { priceDelta: "1.25", name: "Olives", optionId: "olives" },
+      ],
+    }],
+  });
+  db.menuItem.findMany.mockResolvedValue([pizza]);
+  await placeOrder({ ...scope, items: [pizzaLine, { ...pizzaLine, variantId: "regular" }, { ...pizzaLine, optionIds: ["thin"] }] });
+  expect(db.orderItem.update).toHaveBeenCalledWith({
+    where: { id: "existing-line", orderId: "open-order" }, data: { quantity: 3 },
+  });
+  expect(db.orderItem.createManyAndReturn.mock.calls[0][0].data).toHaveLength(2);
 });
