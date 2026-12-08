@@ -2,10 +2,12 @@ import { CircleCheck, Heart } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FeedbackForm } from "@/components/customer/feedback-form";
+import { OrderLineList } from "@/components/customer/order-line-list";
 import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PaymentStatus } from "@/generated/prisma/enums";
+import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, getTableOrderPath } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
 
@@ -16,7 +18,7 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
   const { restaurantId, tableId, orderId } = await params;
   const order = await prisma.order.findUnique({
     where: { id: orderId, restaurantId, tableId, payments: { some: { status: PaymentStatus.PAID } } },
-    select: { total: true, restaurant: { select: { name: true } }, feedback: { select: { id: true } } },
+    select: { total: true, restaurant: { select: { name: true } }, feedback: { select: { id: true } }, items: orderItemDisplayQuery },
   });
   if (!order) redirect(getTableOrderPath(restaurantId, tableId, orderId));
 
@@ -29,6 +31,10 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
         <p className="wrap-break-word text-sm font-semibold text-primary">{order.restaurant.name}</p>
         <h1 className="font-display text-display text-primary">{showThanks ? "Thank you" : "Payment complete"}</h1>
       </header>
+      {order.items.length > 0 && <Card className="space-y-3 p-4 sm:p-6">
+        <h2 className="font-display text-section text-primary">Items ordered</h2>
+        <OrderLineList items={order.items.map(displayOrderItem)} />
+      </Card>}
       {showThanks ? (
         <Card className="space-y-4 p-4 sm:p-6">
           <Heart aria-hidden="true" className="size-6 text-primary" />

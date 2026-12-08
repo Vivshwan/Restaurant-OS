@@ -39,6 +39,7 @@ export function OrderDetailDrawer({ order, closeHref }: { order: AdminOrderDetai
                 <li key={item.id} className="flex justify-between gap-3">
                   <div className="min-w-0 break-words">
                     <p>{item.quantity} × {item.name}</p>
+                    {item.choices && <p className="font-semibold text-primary">{item.choices}</p>}
                     {item.note && <p className="whitespace-pre-wrap text-muted-foreground">{item.note}</p>}
                   </div>
                   <Price className="shrink-0" amount={item.quantity * Number(item.unitPrice)} />

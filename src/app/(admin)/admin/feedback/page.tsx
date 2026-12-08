@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { orderChoices } from "@/lib/order-item-display";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
 import Form from "next/form";
 import Link from "next/link";
@@ -133,7 +134,10 @@ export default async function FeedbackPage({ searchParams }: {
                       {review.comment?.trim() && <p className="max-w-copy whitespace-pre-wrap wrap-break-word text-sm">{review.comment}</p>}
                       {review.items.length > 0 && <ul aria-label="Items ordered" className="flex flex-wrap gap-2 text-sm">
                         {review.items.map((item) => (
-                          <li key={item.id} className="wrap-break-word rounded-detail border border-border bg-card px-2 py-0.5">{item.quantity} × {item.name}</li>
+                          <li key={item.id} className="wrap-break-word rounded-detail border border-border bg-card px-2 py-0.5">
+                            {item.quantity} × {item.name}
+                            <span className="block text-muted-foreground">{orderChoices(item.variantName, item.selectedOptions)}</span>
+                          </li>
                         ))}
                       </ul>}
                     </Card>

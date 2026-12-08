@@ -13,9 +13,9 @@ import type { AdminMutationSubmit } from "@/hooks/useAdminMutation";
 import type { InventoryOption } from "@/services/inventory-admin.service";
 import type { AdminCategory, AdminMenuItem } from "@/services/menu-admin.service";
 
-type EditorProps = { pending: boolean; submit: AdminMutationSubmit };
+export type EditorProps = { pending: boolean; submit: AdminMutationSubmit };
 
-function EditorButtons({ pending }: { pending: boolean }) {
+export function EditorButtons({ pending }: { pending: boolean }) {
   return (
     <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
       <DialogClose asChild><Button type="button" variant="outline" disabled={pending}>Cancel</Button></DialogClose>
@@ -92,7 +92,7 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
     const quantities = form.getAll("quantityRequired");
     const data = {
       name: form.get("name"), description: form.get("description"), categoryId: form.get("categoryId"),
-      price: form.get("price"), costPrice: form.get("costPrice"), imageUrl: form.get("imageUrl"),
+      price: form.get("price"), costPrice: form.get("costPrice"), imageUrl: form.get("imageUrl"), badge: form.get("badge"),
       isVeg: form.has("isVeg"), isAvailable: form.has("isAvailable"),
       recipes: form.getAll("ingredientId").map((inventoryItemId, index) => ({ inventoryItemId, quantityRequired: quantities[index] })),
     };
@@ -124,8 +124,9 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor={`${id}-price`}>Price</Label>
-              <Input id={`${id}-price`} name="price" inputMode="decimal" required defaultValue={item?.price} />
+              <Label htmlFor={`${id}-price`}>{item?.variants.some(({ isDefault }) => isDefault) ? "Default size price" : "Price"}</Label>
+              <Input id={`${id}-price`} name="price" inputMode="decimal" required defaultValue={item?.price}
+                readOnly={item?.variants.some(({ isDefault }) => isDefault)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${id}-cost`}>Cost price (optional)</Label>
@@ -138,6 +139,10 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
               <SelectTrigger id={`${id}-category`}><SelectValue /></SelectTrigger>
               <SelectContent>{categories.map(({ id, name }) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
             </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-badge`}>Badge (optional)</Label>
+            <Input id={`${id}-badge`} name="badge" maxLength={40} defaultValue={item?.badge ?? ""} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor={`${id}-image`}>Image URL (optional)</Label>

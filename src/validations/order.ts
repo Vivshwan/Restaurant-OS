@@ -6,6 +6,15 @@ export const MAX_ORDER_NOTE_LENGTH = 240;
 export const MAX_GUEST_NAME_LENGTH = 100;
 export const MAX_GUEST_PHONE_LENGTH = 30;
 
+export function modifierLimits(group: {
+  isRequired: boolean; minSelect: number; maxSelect: number | null; selectionType: "SINGLE" | "MULTIPLE";
+}) {
+  return {
+    minimum: Math.max(group.minSelect, Number(group.isRequired)),
+    maximum: Math.min(group.maxSelect ?? Infinity, group.selectionType === "SINGLE" ? 1 : Infinity),
+  };
+}
+
 const id = z.string().trim().min(1).max(128);
 const tableScopeSchema = z.object({ restaurantId: id, tableId: id });
 export const orderScopeSchema = tableScopeSchema.extend({ orderId: id });

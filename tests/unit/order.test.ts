@@ -91,8 +91,8 @@ test("prices valid selections from the catalog and snapshots the names, options 
   expect(line).toMatchObject({
     itemName: "Margherita", variantName: "Large", variantId: "large",
     selectedOptions: [
-      { optionId: "olives", name: "Olives", priceDelta: "1.25" },
       { optionId: "stuffed", name: "Stuffed crust", priceDelta: "3.00" },
+      { optionId: "olives", name: "Olives", priceDelta: "1.25" },
     ],
   });
   expect(line.unitPrice.toFixed(2)).toBe("24.25");

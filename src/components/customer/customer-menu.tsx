@@ -5,20 +5,18 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { CartCheckout } from "@/components/customer/cart-checkout";
+import { ItemCustomizer } from "@/components/customer/item-customizer";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Price } from "@/components/shared/price";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { evaluateMenuChoices, hasMenuChoices, type CustomerMenuData, type CustomerMenuItem } from "@/lib/menu-choices";
 import { menuImageHosts } from "@/lib/menu-image-hosts";
 import { cn } from "@/lib/utils";
-import type { getMenu } from "@/services/menu.service";
-import { createCartStore, getCartKey, type CartStore } from "@/store/cart";
+import { cartLineKey, createCartStore, getCartKey, type CartItem, type CartStore } from "@/store/cart";
 import { MAX_ORDER_ITEMS } from "@/validations/order";
-
-type Menu = Awaited<ReturnType<typeof getMenu>>;
-type MenuItem = Menu[number]["items"][number];
 
 function parseRemoteImage(src: string | null) {
   if (!src || !/^https?:\/\//i.test(src)) return null;
@@ -58,17 +56,19 @@ function MenuImage({ src, name }: { src: string | null; name: string }) {
   );
 }
 
-function MenuCard({ item, cart, quantity, cartFull }: {
-  item: MenuItem;
+function MenuCard({ item, cart, quantity, cartFull, onCustomize }: {
+  item: CustomerMenuItem;
   cart: CartStore;
   quantity: number;
   cartFull: boolean;
+  onCustomize: () => void;
 }) {
   const { addItem, updateQuantity } = cart.getState();
   const DietaryIcon = item.isVeg ? Leaf : Drumstick;
   const addButton = useRef<HTMLButtonElement>(null);
   const increaseButton = useRef<HTMLButtonElement>(null);
   const nextFocus = useRef<"add" | "increase" | null>(null);
+  const hasChoices = hasMenuChoices(item);
 
   useEffect(() => {
     if (nextFocus.current === "increase" && quantity > 0) {
@@ -84,7 +84,12 @@ function MenuCard({ item, cart, quantity, cartFull }: {
     <article className="grid h-full grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 gap-y-2 py-4 sm:gap-x-4">
       <MenuImage src={item.imageUrl} name={item.name} />
       <div className="min-w-0 space-y-1">
-        <h3 className="wrap-break-word text-panel">{item.name}</h3>
+        <h3 className="wrap-break-word text-panel">
+          {hasChoices && item.isAvailable ? (
+            <button type="button" onClick={onCustomize} className="rounded-detail text-left hover:underline">{item.name}</button>
+          ) : item.name}
+        </h3>
+        {item.badge && <span className="inline-block rounded-control bg-success-subtle px-2 py-0.5 text-xs font-medium text-success">{item.badge}</span>}
         <p className={cn("flex items-center gap-1 text-meta", item.isVeg ? "text-success" : "text-muted-foreground")}>
           <DietaryIcon aria-hidden="true" className="size-3.5 shrink-0" />
           {item.isVeg ? "Veg" : "Non-veg"}
@@ -93,14 +98,14 @@ function MenuCard({ item, cart, quantity, cartFull }: {
       </div>
       <div className="col-span-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <Price amount={item.price} className="font-semibold" />
+          <span className="font-semibold">{item.variants.length > 0 && "From "}<Price amount={item.fromPrice} /></span>
           {!item.isAvailable && <span className="text-sm font-medium text-muted-foreground">Unavailable</span>}
         </div>
-        {quantity > 0 ? (
+        {!hasChoices && quantity > 0 ? (
           <QuantityStepper name={item.name} quantity={quantity} canIncrease={item.isAvailable} increaseRef={increaseButton}
             onChange={(value, byKeyboard) => {
               if (value === 0 && byKeyboard) nextFocus.current = "add";
-              updateQuantity(item.id, value);
+              updateQuantity(cartLineKey({ menuItemId: item.id }), value);
             }}
           />
         ) : (
@@ -108,15 +113,19 @@ function MenuCard({ item, cart, quantity, cartFull }: {
             type="button"
             ref={addButton}
             variant="outline"
-            disabled={!item.isAvailable || cartFull}
-            aria-label={`Add ${item.name}`}
+            disabled={!item.isAvailable || (!hasChoices && cartFull)}
+            aria-label={`${hasChoices ? "Customize" : "Add"} ${item.name}`}
             className="min-w-20 border-primary text-primary"
             onClick={(event) => {
+              if (hasChoices) {
+                onCustomize();
+                return;
+              }
               if (event.detail === 0) nextFocus.current = "increase";
               addItem({ menuItemId: item.id, name: item.name, unitPrice: item.price });
             }}
           >
-            Add
+            {hasChoices ? "Customize" : "Add"}
           </Button>
         )}
       </div>
@@ -125,7 +134,7 @@ function MenuCard({ item, cart, quantity, cartFull }: {
 }
 
 export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, initialGuest }: {
-  categories: Menu;
+  categories: CustomerMenuData;
   restaurantId: string;
   tableId: string;
   taxPercent: number;
@@ -134,19 +143,25 @@ export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, in
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>();
+  const [customizing, setCustomizing] = useState<{ item: CustomerMenuItem; line?: CartItem }>();
   const menuControls = useRef<HTMLDivElement>(null);
   const categoryList = useRef<HTMLUListElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [cart] = useState(() => createCartStore(getCartKey(restaurantId, tableId)));
   const cartItems = useStore(cart, (state) => state.items);
-  const cartQuantities = new Map(cartItems.map((item) => [item.menuItemId, item.quantity]));
+  useEffect(() => { void cart.persist?.rehydrate(); }, [cart]);
+  const cartQuantities = new Map(cartItems.map((item) => [cartLineKey(item), item.quantity]));
   const menuItems = categories.flatMap((category) => category.items);
   const menuById = new Map(menuItems.map((item) => [item.id, item]));
-  const checkoutItems = cartItems.map((item) => {
-    const menuItem = menuById.get(item.menuItemId);
-    return menuItem ? { ...item, name: menuItem.name, unitPrice: menuItem.price } : item;
+  const availableLines = new Set<string>();
+  const checkoutItems = cartItems.map((line) => {
+    const item = menuById.get(line.menuItemId);
+    if (!item) return line;
+    const { issues, variant, options, paise } = evaluateMenuChoices(item, line.variantId, (line.options ?? []).map(({ id }) => id));
+    if (issues.length) return { ...line, name: item.name };
+    availableLines.add(cartLineKey(line));
+    return { ...line, name: item.name, unitPrice: paise / 100, variantName: variant?.name, options };
   });
-  const availableItems = new Set(menuItems.filter((item) => item.isAvailable).map((item) => item.id));
   const query = search.trim().toLowerCase();
   const visibleCategories = useMemo(() => categories.map((category) => ({
     ...category,
@@ -268,8 +283,9 @@ export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, in
               <ul className="grid sm:grid-cols-2 sm:gap-x-8 lg:gap-x-10">
                 {category.items.map((item) => (
                   <li key={item.id} className="border-b border-border">
-                    <MenuCard item={item} cart={cart} quantity={cartQuantities.get(item.id) ?? 0}
+                    <MenuCard item={item} cart={cart} quantity={cartQuantities.get(cartLineKey({ menuItemId: item.id })) ?? 0}
                       cartFull={cartItems.length >= MAX_ORDER_ITEMS}
+                      onCustomize={() => setCustomizing({ item })}
                     />
                   </li>
                 ))}
@@ -292,8 +308,13 @@ export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, in
         )}
       </div>
       <CartCheckout cart={cart} restaurantId={restaurantId} tableId={tableId}
-        taxPercent={taxPercent} initialGuest={initialGuest} items={checkoutItems} availableItems={availableItems}
+        taxPercent={taxPercent} initialGuest={initialGuest} items={checkoutItems} availableLines={availableLines}
+        editableItems={menuById} onEdit={(item, line) => setCustomizing({ item, line })}
       />
+      {customizing && <ItemCustomizer item={customizing.item} line={customizing.line}
+        onClose={() => setCustomizing(undefined)}
+        onSave={(line) => cart.getState().saveLine(line, customizing.line ? cartLineKey(customizing.line) : undefined)}
+      />}
     </>
   );
 }

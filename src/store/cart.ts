@@ -4,6 +4,9 @@ import { MAX_ITEM_QUANTITY, MAX_ORDER_ITEMS, MAX_ORDER_NOTE_LENGTH } from "@/val
 
 export type CartItem = {
   menuItemId: string;
+  variantId?: string;
+  variantName?: string;
+  options?: { id: string; name: string }[];
   name: string;
   unitPrice: number;
   quantity: number;
@@ -14,14 +17,19 @@ type CartProduct = Omit<CartItem, "quantity" | "note">;
 type CartState = {
   items: CartItem[];
   addItem: (item: CartProduct) => void;
-  removeItem: (menuItemId: string) => void;
-  updateQuantity: (menuItemId: string, quantity: number) => void;
-  setNote: (menuItemId: string, note: string) => void;
+  saveLine: (item: CartItem, previousKey?: string) => string | null;
+  removeItem: (key: string) => void;
+  updateQuantity: (key: string, quantity: number) => void;
+  setNote: (key: string, note: string) => void;
   clear: () => void;
 };
 
 export function getCartKey(restaurantId: string, tableId: string) {
   return JSON.stringify([restaurantId, tableId]);
+}
+
+export function cartLineKey({ menuItemId, variantId, options }: Pick<CartItem, "menuItemId" | "variantId" | "options">) {
+  return JSON.stringify([menuItemId, variantId ?? null, (options ?? []).map(({ id }) => id).sort()]);
 }
 
 export function getCartTotals(items: CartItem[], taxPercent: number) {
@@ -38,29 +46,49 @@ export function createCartStore(key: string) {
         items: [],
         addItem(item) {
           const { items } = get();
-          const existing = items.find((line) => line.menuItemId === item.menuItemId);
+          const key = cartLineKey(item);
+          const existing = items.find((line) => cartLineKey(line) === key);
           if (existing) {
-            get().updateQuantity(item.menuItemId, existing.quantity + 1);
+            get().updateQuantity(key, existing.quantity + 1);
           } else if (items.length < MAX_ORDER_ITEMS) {
             set({ items: [...items, { ...item, quantity: 1, note: "" }] });
           }
         },
-        removeItem(menuItemId) {
-          set({ items: get().items.filter((item) => item.menuItemId !== menuItemId) });
+        saveLine(item, previousKey) {
+          const key = cartLineKey(item);
+          const items = get().items;
+          const matching = items.find((line) => cartLineKey(line) === key && key !== previousKey);
+          const quantity = item.quantity + (matching?.quantity ?? 0);
+          if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
+            return `A cart line can contain up to ${MAX_ITEM_QUANTITY} units.`;
+          }
+          const note = item.note.trim().slice(0, MAX_ORDER_NOTE_LENGTH);
+          if (matching && matching.note.trim() !== note) {
+            return "A line with those choices already has different instructions. Edit that line to combine them.";
+          }
+          const index = items.findIndex((line) => cartLineKey(line) === (matching ? key : previousKey));
+          const next = items.filter((line) => ![previousKey, key].includes(cartLineKey(line)));
+          if (next.length >= MAX_ORDER_ITEMS) return `Your cart can contain up to ${MAX_ORDER_ITEMS} lines.`;
+          next.splice(index < 0 ? next.length : index, 0, { ...item, quantity, note });
+          set({ items: next });
+          return null;
         },
-        updateQuantity(menuItemId, quantity) {
+        removeItem(key) {
+          set({ items: get().items.filter((item) => cartLineKey(item) !== key) });
+        },
+        updateQuantity(key, quantity) {
           if (!Number.isInteger(quantity) || quantity > MAX_ITEM_QUANTITY) return;
           if (quantity <= 0) {
-            get().removeItem(menuItemId);
+            get().removeItem(key);
             return;
           }
           set({ items: get().items.map((item) =>
-            item.menuItemId === menuItemId ? { ...item, quantity } : item
+            cartLineKey(item) === key ? { ...item, quantity } : item
           ) });
         },
-        setNote(menuItemId, note) {
+        setNote(key, note) {
           set({ items: get().items.map((item) =>
-            item.menuItemId === menuItemId ? { ...item, note: note.slice(0, MAX_ORDER_NOTE_LENGTH) } : item
+            cartLineKey(item) === key ? { ...item, note: note.slice(0, MAX_ORDER_NOTE_LENGTH) } : item
           ) });
         },
         clear() {
@@ -70,6 +98,7 @@ export function createCartStore(key: string) {
       {
         name: `restaurant-os:cart:${key}`,
         storage: createJSONStorage(() => window.localStorage),
+        skipHydration: true,
         partialize: (state) => ({ items: state.items }),
       },
     ),

@@ -1,5 +1,5 @@
-import { ModifierSelectionType, Prisma } from "@/generated/prisma/client";
-import type { OrderInput } from "@/validations/order";
+import type { Prisma } from "@/generated/prisma/client";
+import { modifierLimits, type OrderInput } from "@/validations/order";
 
 export class OrderError extends Error {
   constructor(message: string, readonly status: number) {
@@ -18,9 +18,13 @@ export async function priceOrderItems(
       variants: { select: { id: true, name: true, price: true, isAvailable: true, portionFactor: true } },
       modifierGroups: {
         where: { group: { restaurantId } },
+        orderBy: [{ sortOrder: "asc" }, { group: { sortOrder: "asc" } }, { groupId: "asc" }],
         select: { group: { select: {
           name: true, selectionType: true, isRequired: true, minSelect: true, maxSelect: true,
-          options: { select: { id: true, name: true, priceDelta: true, isAvailable: true } },
+          options: {
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: { id: true, name: true, priceDelta: true, isAvailable: true },
+          },
         } } },
       },
     },
@@ -52,8 +56,7 @@ export async function priceOrderItems(
         unitPrice = unitPrice.plus(option.priceDelta);
         count++;
       }
-      const minimum = Math.max(group.minSelect, Number(group.isRequired));
-      const maximum = Math.min(group.maxSelect ?? Infinity, group.selectionType === ModifierSelectionType.SINGLE ? 1 : Infinity);
+      const { minimum, maximum } = modifierLimits(group);
       if (count < minimum) throw new OrderError(`Choose at least ${minimum} option(s) for ${group.name}.`, 400);
       if (count > maximum) throw new OrderError(`Choose at most ${maximum} option(s) for ${group.name}.`, 400);
     }
@@ -61,8 +64,6 @@ export async function priceOrderItems(
     if (unitPrice.lt(0) || unitPrice.gt("9999999999.99")) {
       throw new OrderError(`The selected price for ${item.name} is outside the supported range.`, 409);
     }
-    selectedOptions.sort((a, b) => a.optionId.localeCompare(b.optionId));
-
     return {
       menuItemId, quantity, note: note || null, unitPrice, selectedOptions,
       itemName: item.name, variantId: variant?.id ?? null, variantName: variant?.name ?? null,

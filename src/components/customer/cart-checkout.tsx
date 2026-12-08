@@ -11,8 +11,9 @@ import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { CustomerMenuItem } from "@/lib/menu-choices";
 import { getOrderStorageKey, getTableOrderPath } from "@/lib/order-tracking";
-import { getCartTotals, type CartItem, type CartStore } from "@/store/cart";
+import { cartLineKey, getCartTotals, type CartItem, type CartStore } from "@/store/cart";
 import { MAX_GUEST_NAME_LENGTH, MAX_GUEST_PHONE_LENGTH, MAX_ORDER_NOTE_LENGTH } from "@/validations/order";
 
 type CartCheckoutProps = {
@@ -22,24 +23,26 @@ type CartCheckoutProps = {
   taxPercent: number;
   initialGuest: { name: string; phone: string };
   items: CartItem[];
-  availableItems: ReadonlySet<string>;
+  availableLines: ReadonlySet<string>;
+  editableItems: ReadonlyMap<string, CustomerMenuItem>;
+  onEdit: (item: CustomerMenuItem, line: CartItem) => void;
 };
 
 export function CartCheckout({
-  cart, restaurantId, tableId, taxPercent, initialGuest, items, availableItems,
+  cart, restaurantId, tableId, taxPercent, initialGuest, items, availableLines, editableItems, onEdit,
 }: CartCheckoutProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
   const placing = useRef(false);
   const headingId = useId();
   const router = useRouter();
-  const { updateQuantity, setNote, clear } = cart.getState();
+  const { updateQuantity, removeItem, setNote, clear } = cart.getState();
   const [guestName, setGuestName] = useState(initialGuest.name);
   const [guestPhone, setGuestPhone] = useState(initialGuest.phone);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const totals = getCartTotals(items, taxPercent);
-  const hasUnavailable = items.some((item) => !availableItems.has(item.menuItemId));
+  const hasUnavailable = items.some((item) => !availableLines.has(cartLineKey(item)));
 
   useEffect(() => {
     if (items.length === 0 && dialog.current?.open) browseButton.current?.focus();
@@ -60,7 +63,9 @@ export function CartCheckout({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           restaurantId, tableId, guestName, guestPhone,
-          items: items.map(({ menuItemId, quantity, note }) => ({ menuItemId, quantity, note })),
+          items: items.map(({ menuItemId, variantId, options, quantity, note }) => ({
+            menuItemId, variantId, optionIds: (options ?? []).map(({ id }) => id), quantity, note,
+          })),
         }),
       }).catch(() => { throw new Error(fallback); });
       const body = await response.json() as { success: boolean; data?: { orderId: string }; error?: string };
@@ -126,25 +131,33 @@ export function CartCheckout({
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-5 px-5 py-4">
                 <ul className="divide-y divide-border">
                   {items.map((item) => {
-                    const isAvailable = availableItems.has(item.menuItemId);
+                    const key = cartLineKey(item);
+                    const isAvailable = availableLines.has(key);
+                    const editable = editableItems.get(item.menuItemId);
+                    const choices = [item.variantName, ...(item.options ?? []).map(({ name }) => name)].filter(Boolean).join(" · ");
                     return (
-                      <li key={item.menuItemId} className="space-y-3 py-4 first:pt-0">
+                      <li key={key} className="space-y-3 py-4 first:pt-0">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="break-words font-semibold">{item.name}</h3>
+                            {choices && <p className="break-words text-sm font-medium">{choices}</p>}
                             <p className="text-sm text-muted-foreground"><Price amount={item.unitPrice * item.quantity} /></p>
                             {!isAvailable && <p className="text-sm text-destructive">Unavailable</p>}
                           </div>
                           <QuantityStepper name={item.name} quantity={item.quantity} canIncrease={isAvailable}
-                            onChange={(quantity) => updateQuantity(item.menuItemId, quantity)}
+                            onChange={(quantity) => updateQuantity(key, quantity)}
                           />
                         </div>
                         <Label className="grid gap-1.5">
                           <span>Note for {item.name}</span>
                           <Input placeholder="e.g. less spicy" value={item.note} maxLength={MAX_ORDER_NOTE_LENGTH}
-                            onChange={(event) => setNote(item.menuItemId, event.target.value)}
+                            onChange={(event) => setNote(key, event.target.value)}
                           />
                         </Label>
+                        <div className="flex gap-2">
+                          {editable && <Button type="button" variant="outline" onClick={() => onEdit(editable, item)}>Edit</Button>}
+                          <Button type="button" variant="quiet" onClick={() => removeItem(key)}>Remove</Button>
+                        </div>
                       </li>
                     );
                   })}
@@ -168,7 +181,7 @@ export function CartCheckout({
             </div>
             <footer className="shrink-0 space-y-3 border-t border-border bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <BillTotals subtotal={totals.subtotal} tax={totals.tax} total={totals.total} />
-              {hasUnavailable && <p className="text-sm text-destructive">Remove unavailable items to place your order.</p>}
+              {hasUnavailable && <p className="text-sm text-destructive">Update or remove unavailable items or choices to place your order.</p>}
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={isSubmitting || hasUnavailable}>
                 {isSubmitting ? <Loader label="Placing order" /> : "Place order"}

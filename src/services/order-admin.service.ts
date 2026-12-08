@@ -2,6 +2,7 @@ import "server-only";
 import { OrderStatus, PaymentStatus, Prisma, TableStatus } from "@/generated/prisma/client";
 import { AdminMutationError } from "@/lib/admin-mutation";
 import { activeOrderStatuses } from "@/lib/admin-orders";
+import { displayOrderItem, orderItemDisplayQuery as orderItems } from "@/lib/order-item-display";
 import { prisma } from "@/lib/prisma";
 import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
 import type { OrderHistoryFilters } from "@/validations/order-admin";
@@ -14,10 +15,6 @@ const orderSummary = {
   table: { select: { number: true } },
   user: { select: { name: true } },
 } satisfies Prisma.OrderSelect;
-const orderItems = {
-  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  select: { id: true, quantity: true, note: true, unitPrice: true, menuItem: { select: { name: true } } },
-} satisfies Prisma.Order$itemsArgs;
 
 function serializeOrder(order: Prisma.OrderGetPayload<{ select: typeof orderSummary }>) {
   return {
@@ -30,20 +27,13 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ select: typeof orderSumm
   };
 }
 
-function serializeItem(item: Prisma.OrderItemGetPayload<{ select: typeof orderItems.select }>) {
-  return {
-    id: item.id, name: item.menuItem.name, quantity: item.quantity,
-    note: item.note, unitPrice: item.unitPrice.toFixed(2),
-  };
-}
-
 export async function getActiveAdminOrders(restaurantId: string) {
   const orders = await prisma.order.findMany({
     where: { restaurantId, status: activeStatuses },
     orderBy: earliestFirst,
     select: { ...orderSummary, items: { ...orderItems, where: { menuItem: { restaurantId } } } },
   });
-  return orders.map((order) => ({ ...serializeOrder(order), items: order.items.map(serializeItem) }));
+  return orders.map((order) => ({ ...serializeOrder(order), items: order.items.map(displayOrderItem) }));
 }
 
 export type ActiveAdminOrder = Awaited<ReturnType<typeof getActiveAdminOrders>>[number];
@@ -209,7 +199,7 @@ export async function getAdminOrderDetail(restaurantId: string, orderId: string)
     ...serializeOrder(order),
     subtotal: order.subtotal.toFixed(2),
     tax: order.tax.toFixed(2),
-    items: order.items.map(serializeItem),
+    items: order.items.map(displayOrderItem),
     payments: order.payments.map((payment) => ({
       ...payment, amount: payment.amount.toFixed(2), updatedAt: payment.updatedAt.toISOString(),
     })),

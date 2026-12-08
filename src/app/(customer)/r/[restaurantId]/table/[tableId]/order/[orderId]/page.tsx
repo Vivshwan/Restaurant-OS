@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BillTotals } from "@/components/customer/bill-totals";
 import { OrderProgress } from "@/components/customer/order-progress";
+import { OrderLineList } from "@/components/customer/order-line-list";
 import { PaymentCheckout } from "@/components/customer/payment-checkout";
-import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PaymentStatus } from "@/generated/prisma/enums";
+import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, isTerminalOrderStatus } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
 
@@ -24,10 +25,7 @@ export default async function OrderPage({ params }: {
         where: { OR: [{ provider: "razorpay" }, { status: PaymentStatus.PAID }] },
         select: { status: true },
       },
-      items: {
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true, quantity: true, unitPrice: true, menuItem: { select: { name: true } } },
-      },
+      items: orderItemDisplayQuery,
     },
   });
   if (!order) notFound();
@@ -48,16 +46,7 @@ export default async function OrderPage({ params }: {
         />
         <Card aria-labelledby="bill-title" className="space-y-4 p-4 sm:p-6">
           <h2 id="bill-title" className="font-display text-section text-primary">Bill summary</h2>
-          <ul className="divide-y divide-border">
-            {order.items.map((item) => (
-              <li key={item.id} className="flex items-start justify-between gap-3 py-3 first:pt-0">
-                <span className="min-w-0 break-words">
-                  <span className="mr-2 text-muted-foreground">{item.quantity} ×</span>{item.menuItem.name}
-                </span>
-                <Price amount={item.unitPrice.times(item.quantity).toNumber()} className="shrink-0" />
-              </li>
-            ))}
-          </ul>
+          <OrderLineList items={order.items.map(displayOrderItem)} />
           <div className="border-t border-border pt-3">
             <BillTotals subtotal={order.subtotal.toNumber()} tax={order.tax.toNumber()} total={order.total.toNumber()} />
           </div>

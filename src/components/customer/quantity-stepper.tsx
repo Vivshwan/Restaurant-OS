@@ -3,17 +3,19 @@ import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 import { MAX_ITEM_QUANTITY } from "@/validations/order";
 
-export function QuantityStepper({ name, quantity, onChange, canIncrease = true, increaseRef }: {
+export function QuantityStepper({ name, quantity, onChange, canIncrease = true, minimum = 0, increaseRef }: {
   name: string;
   quantity: number;
   onChange: (quantity: number, byKeyboard: boolean) => void;
   canIncrease?: boolean;
+  minimum?: number;
   increaseRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <div className="inline-flex shrink-0 items-center rounded-control border border-control-border bg-card text-primary">
       <Button
         type="button" variant="quiet" className="size-11 px-0 text-primary"
+        disabled={quantity <= minimum}
         aria-label={`Decrease ${name} quantity`} onClick={(event) => onChange(quantity - 1, event.detail === 0)}
       >
         <Minus aria-hidden="true" className="size-4" />

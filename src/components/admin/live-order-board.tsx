@@ -79,6 +79,7 @@ function OrderCard({ order, now, refresh }: { order: ActiveAdminOrder; now: numb
             <span className="font-semibold tabular-nums">{item.quantity}×</span>
             <div className="break-words">
               <p>{item.name}</p>
+              {item.choices && <p className="font-semibold text-primary">{item.choices}</p>}
               {item.note && <p className="whitespace-pre-wrap text-muted-foreground">{item.note}</p>}
             </div>
           </li>

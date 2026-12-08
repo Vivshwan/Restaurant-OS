@@ -55,7 +55,7 @@ type Review = {
   comment: string | null;
   tableNumber: number;
   timestamp: string;
-  items: { id: string; name: string; quantity: number }[];
+  items: { id: string; name: string; quantity: number; variantName: string | null; selectedOptions: unknown }[];
 };
 const pageSize = 12;
 
@@ -81,7 +81,8 @@ export async function getFeedbackPage(restaurantId: string, period: FeedbackPeri
         'id', f.id, 'rating', f.rating, 'comment', f.comment, 'tableNumber', t.number,
         'timestamp', to_char(f."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         'items', COALESCE((
-          SELECT jsonb_agg(jsonb_build_object('id', oi.id, 'name', m.name, 'quantity', oi.quantity) ORDER BY oi."createdAt", oi.id)
+          SELECT jsonb_agg(jsonb_build_object('id', oi.id, 'name', COALESCE(oi."itemName", m.name), 'quantity', oi.quantity,
+            'variantName', oi."variantName", 'selectedOptions', oi."selectedOptions") ORDER BY oi."createdAt", oi.id)
           FROM "OrderItem" oi
           JOIN "MenuItem" m ON m.id = oi."menuItemId" AND m."restaurantId" = ${restaurantId}
           WHERE oi."orderId" = f."orderId"

@@ -6,18 +6,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-export function ConfirmDelete({ title, description, pending, onConfirm }: {
+export function ConfirmDelete({ title, description, pending, onConfirm, action = "Delete" }: {
   title: string;
   description: string;
   pending: boolean;
   onConfirm: () => Promise<boolean>;
+  action?: "Delete" | "Archive";
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-9 text-destructive" disabled={pending} aria-label={title}>Delete</Button>
+        <Button type="button" variant="outline" className="h-9 text-destructive" disabled={pending} aria-label={title}>{action}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle className="pr-6 text-lg font-semibold">{title}</AlertDialogTitle>
@@ -27,7 +28,7 @@ export function ConfirmDelete({ title, description, pending, onConfirm }: {
           <Button type="button" variant="destructive" disabled={pending}
             onClick={async () => { if (await onConfirm()) setOpen(false); }}
           >
-            {pending ? "Deleting…" : "Delete"}
+            {pending ? "Saving…" : action}
           </Button>
         </div>
       </AlertDialogContent>
