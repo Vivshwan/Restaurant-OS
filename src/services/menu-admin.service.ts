@@ -16,7 +16,7 @@ export async function getAdminMenu(restaurantId: string) {
         select: {
           id: true, categoryId: true, name: true, description: true, price: true,
           costPrice: true, isVeg: true, isAvailable: true, stockUnavailable: true, imageUrl: true, badge: true, isArchived: true,
-          orderItems: { where: { order: { restaurantId } }, take: 1, select: { id: true } },
+          orderItems: { take: 1, select: { id: true } },
           variants: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
           modifierGroups: { where: { group: { restaurantId } }, select: { groupId: true } },
           recipes: {
@@ -52,10 +52,19 @@ export async function getAdminModifierGroups(restaurantId: string) {
   const groups = await prisma.modifierGroup.findMany({
     where: { restaurantId },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
-    include: { options: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }] } },
+    include: {
+      options: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }] },
+      menuItems: {
+        where: { menuItem: { restaurantId } },
+        orderBy: [{ menuItem: { name: "asc" } }, { menuItemId: "asc" }],
+        select: { menuItem: { select: { id: true, name: true } } },
+      },
+    },
   });
-  return groups.map(({ options, ...group }) => ({
-    ...group, options: options.map((option) => ({ ...option, priceDelta: option.priceDelta.toFixed(2) })),
+  return groups.map(({ options, menuItems, ...group }) => ({
+    ...group,
+    dishes: menuItems.map(({ menuItem }) => menuItem),
+    options: options.map((option) => ({ ...option, priceDelta: option.priceDelta.toFixed(2) })),
   }));
 }
 
@@ -142,7 +151,7 @@ async function changeMenuChoices(restaurantId: string, input: ChoiceMutation) {
         case "attachModifierGroup":
         case "detachModifierGroup": {
           const group = await db.modifierGroup.findUniqueOrThrow({
-            where: { id: input.groupId, restaurantId },
+            where: { id: input.groupId, restaurantId, isArchived: input.action === "attachModifierGroup" ? false : undefined },
             select: { options: { where: { isVeg: false }, take: 1, select: { id: true } } },
           });
           const key = { menuItemId: input.menuItemId, groupId: input.groupId };
@@ -164,6 +173,68 @@ async function changeMenuChoices(restaurantId: string, input: ChoiceMutation) {
   }
 }
 
+const hasOrderHistory = "Has order history. Archive it instead.";
+
+async function deleteMenuItem(restaurantId: string, id: string) {
+  const where = { id, restaurantId };
+  const item = await prisma.menuItem.findUniqueOrThrow({
+    where, select: { orderItems: { take: 1, select: { id: true } } },
+  });
+  if (item.orderItems.length) throw new AdminMutationError(hasOrderHistory, 409);
+  const eligible = { ...where, orderItems: { none: {} } };
+  try {
+    // Recipe rows restrict deletion. The ordered batch rolls back if an order starts using this item.
+    await prisma.$transaction([
+      prisma.recipe.deleteMany({ where: { menuItem: eligible } }),
+      prisma.menuItem.delete({ where: eligible }),
+    ]);
+    return "Menu item deleted.";
+  } catch (cause) {
+    if (isPrismaError(cause, "P2003") || isPrismaError(cause, "P2025")) {
+      throw new AdminMutationError("This item could not be deleted. Refresh to check its order history.", 409);
+    }
+    throw cause;
+  }
+}
+
+async function deleteMenuCategory(restaurantId: string, id: string, confirmedItemIds?: string[]) {
+  const where = { id, restaurantId };
+  const category = await prisma.category.findUniqueOrThrow({
+    where, select: { menuItems: { select: { id: true, orderItems: { take: 1, select: { id: true } } } } },
+  });
+  if (category.menuItems.some(({ orderItems }) => orderItems.length)) {
+    throw new AdminMutationError(hasOrderHistory, 409);
+  }
+  if (category.menuItems.length && !confirmedItemIds) {
+    throw new AdminMutationError("This category contains items. Confirm deletion of the category and its items.", 409);
+  }
+  if (confirmedItemIds) {
+    const confirmed = new Set(confirmedItemIds);
+    if (category.menuItems.length !== confirmed.size || category.menuItems.some((item) => !confirmed.has(item.id))) {
+      throw new AdminMutationError("The category's items changed. Refresh and review the items before deleting.", 409);
+    }
+  }
+  const emptyCategory = { ...where, menuItems: { none: {} } };
+  try {
+    if (category.menuItems.length) {
+      const eligible = { restaurantId, categoryId: id, id: { in: category.menuItems.map((item) => item.id) }, orderItems: { none: {} } };
+      await prisma.$transaction([
+        prisma.recipe.deleteMany({ where: { menuItem: eligible } }),
+        prisma.menuItem.deleteMany({ where: eligible }),
+        prisma.category.delete({ where: emptyCategory }),
+      ]);
+      return "Category and its items deleted.";
+    }
+    await prisma.category.delete({ where: emptyCategory });
+    return "Category deleted.";
+  } catch (cause) {
+    if (isPrismaError(cause, "P2003") || isPrismaError(cause, "P2025")) {
+      throw new AdminMutationError("This category or its items changed. Refresh and review the items before deleting.", 409);
+    }
+    throw cause;
+  }
+}
+
 export async function updateAdminMenu(restaurantId: string, input: MenuMutation) {
   switch (input.action) {
     case "saveVariant":
@@ -173,6 +244,26 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
     case "attachModifierGroup":
     case "detachModifierGroup":
       return changeMenuChoices(restaurantId, input);
+    case "archiveModifierGroup":
+    case "restoreModifierGroup": {
+      const isArchived = input.action === "archiveModifierGroup";
+      await prisma.modifierGroup.update({ where: { id: input.id, restaurantId }, data: { isArchived } });
+      return isArchived ? "Modifier group archived." : "Modifier group restored.";
+    }
+    case "deleteModifierGroup":
+      await prisma.modifierGroup.delete({ where: { id: input.id, restaurantId } });
+      return "Modifier group deleted.";
+    case "archiveModifierOption":
+    case "restoreModifierOption": {
+      const isArchived = input.action === "archiveModifierOption";
+      await prisma.modifierOption.update({
+        where: { id: input.id, groupId: input.groupId, group: { restaurantId } }, data: { isArchived },
+      });
+      return isArchived ? "Modifier option archived." : "Modifier option restored.";
+    }
+    case "deleteModifierOption":
+      await prisma.modifierOption.delete({ where: { id: input.id, groupId: input.groupId, group: { restaurantId } } });
+      return "Modifier option deleted.";
     case "createCategory":
       await prisma.category.create({ data: { restaurantId, ...input.category } });
       return "Category added.";
@@ -180,33 +271,19 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
       await prisma.category.update({ where: { id: input.id, restaurantId }, data: input.category });
       return "Category updated.";
     case "deleteCategory":
-      try {
-        return await prisma.$transaction(async (db) => {
-          await lockRestaurantStock(db, restaurantId);
-          const where = { id: input.id, restaurantId };
-          const sold = await db.orderItem.findFirst({
-            where: { order: { restaurantId }, menuItem: { restaurantId, categoryId: input.id } },
-            select: { id: true },
-          });
-          if (sold) {
-            await db.category.update({ where, data: { isArchived: true } });
-            return "Category archived.";
-          }
-          await db.category.delete({ where });
-          return "Category deleted.";
-        }, stockTransaction);
-      } catch (cause) {
-        if (isPrismaError(cause, "P2003")) {
-          throw new AdminMutationError("Move or delete the items in this category before deleting it.", 409);
-        }
-        throw cause;
-      }
+      return deleteMenuCategory(restaurantId, input.id, input.itemIds);
+    case "archiveCategory":
+      await prisma.category.update({ where: { id: input.id, restaurantId }, data: { isArchived: true } });
+      return "Category archived.";
     case "restoreCategory":
       await prisma.category.update({ where: { id: input.id, restaurantId }, data: { isArchived: false } });
       return "Category restored.";
     case "restoreItem":
       await prisma.menuItem.update({ where: { id: input.id, restaurantId }, data: { isArchived: false } });
       return "Item restored.";
+    case "archiveItem":
+      await prisma.menuItem.update({ where: { id: input.id, restaurantId }, data: { isArchived: true } });
+      return "Item archived.";
     case "createItem":
     case "updateItem": {
       const { categoryId, costPrice, imageUrl, isAvailable, recipes, badge, ...item } = input.item;
@@ -263,27 +340,7 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
       }
     }
     case "deleteItem":
-      try {
-        return await prisma.$transaction(async (db) => {
-          await lockRestaurantStock(db, restaurantId);
-          const where = { id: input.id, restaurantId };
-          const sold = await db.orderItem.findFirst({
-            where: { order: { restaurantId }, menuItem: where },
-            select: { id: true },
-          });
-          if (sold) {
-            await db.menuItem.update({ where, data: { isArchived: true } });
-            return "Item archived.";
-          }
-          await db.menuItem.delete({ where });
-          return "Menu item deleted.";
-        }, stockTransaction);
-      } catch (cause) {
-        if (isPrismaError(cause, "P2003")) {
-          throw new AdminMutationError("This item is linked to orders or recipes. Mark it unavailable to remove it from ordering.", 409);
-        }
-        throw cause;
-      }
+      return deleteMenuItem(restaurantId, input.id);
     case "setAvailability": {
       const stockUnavailable = await prisma.$transaction(async (db) => {
         await lockRestaurantStock(db, restaurantId);

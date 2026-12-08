@@ -20,10 +20,10 @@ export async function priceOrderItems(
         where: { group: { restaurantId } },
         orderBy: [{ sortOrder: "asc" }, { group: { sortOrder: "asc" } }, { groupId: "asc" }],
         select: { group: { select: {
-          name: true, selectionType: true, isRequired: true, minSelect: true, maxSelect: true,
+          name: true, selectionType: true, isRequired: true, minSelect: true, maxSelect: true, isArchived: true,
           options: {
             orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-            select: { id: true, name: true, priceDelta: true, isAvailable: true },
+            select: { id: true, name: true, priceDelta: true, isAvailable: true, isArchived: true },
           },
         } } },
       },
@@ -48,10 +48,16 @@ export async function priceOrderItems(
     const selectedOptions: { optionId: string; name: string; priceDelta: string }[] = [];
     let unitPrice = variant?.price ?? item.price;
     for (const { group } of item.modifierGroups) {
+      if (group.isArchived) {
+        if (group.options.some(({ id }) => remaining.has(id))) {
+          throw new OrderError(`${group.name} is unavailable.`, 409);
+        }
+        continue;
+      }
       let count = 0;
       for (const option of group.options) {
         if (!remaining.delete(option.id)) continue;
-        if (!option.isAvailable) throw new OrderError(`${option.name} is unavailable.`, 409);
+        if (option.isArchived || !option.isAvailable) throw new OrderError(`${option.name} is unavailable.`, 409);
         selectedOptions.push({ optionId: option.id, name: option.name, priceDelta: option.priceDelta.toFixed(2) });
         unitPrice = unitPrice.plus(option.priceDelta);
         count++;

@@ -10,7 +10,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: transaction } }));
 const scope = { restaurantId: "restaurant", tableId: "table" };
 const category = { isArchived: false };
 const option = (id: string, name: string, price: string) => ({
-  id, name, priceDelta: new Prisma.Decimal(price), isAvailable: true,
+  id, name, priceDelta: new Prisma.Decimal(price), isAvailable: true, isArchived: false,
 });
 const pizza = {
   id: "pizza", name: "Margherita", price: new Prisma.Decimal("10.00"),
@@ -20,9 +20,9 @@ const pizza = {
     { id: "large", name: "Large", price: new Prisma.Decimal("20.00"), isAvailable: true, portionFactor: new Prisma.Decimal("1.5") },
   ],
   modifierGroups: [
-    { group: { name: "Crust", selectionType: "SINGLE", isRequired: true, minSelect: 0, maxSelect: null,
+    { group: { name: "Crust", selectionType: "SINGLE", isRequired: true, minSelect: 0, maxSelect: null, isArchived: false,
       options: [option("thin", "Thin crust", "0.00"), option("stuffed", "Stuffed crust", "3.00")] } },
-    { group: { name: "Extras", selectionType: "MULTIPLE", isRequired: false, minSelect: 0, maxSelect: 2,
+    { group: { name: "Extras", selectionType: "MULTIPLE", isRequired: false, minSelect: 0, maxSelect: 2, isArchived: false,
       options: [option("olives", "Olives", "1.25"), option("cheese", "Cheese", "2.00"), option("dip", "Dip", "1.00")] } },
   ],
 };
@@ -77,9 +77,12 @@ test("keeps saved prices on an open bill and rounds a half-paise of tax up", asy
   expect(db.order.create).not.toHaveBeenCalled();
 });
 
-function pricePizza(optionIds = pizzaLine.optionIds, isArchived = false, variantId: string | null = pizzaLine.variantId) {
+function pricePizza(
+  optionIds = pizzaLine.optionIds, isArchived = false, variantId: string | null = pizzaLine.variantId,
+  modifierGroups: { group: (typeof pizza.modifierGroups)[number]["group"] }[] = pizza.modifierGroups,
+) {
   const db = mockOrderDatabase("0", "0");
-  db.menuItem.findMany.mockResolvedValue([{ ...pizza, isArchived }]);
+  db.menuItem.findMany.mockResolvedValue([{ ...pizza, isArchived, modifierGroups }]);
   const input = orderSchema.parse({
     ...scope, items: [{ ...pizzaLine, optionIds, variantId: variantId ?? undefined, unitPrice: "0.01" }],
   });
@@ -119,6 +122,30 @@ test("requires an available size belonging to the item", async () => {
 
 test("rejects an archived item even when it is marked available", async () => {
   await expect(pricePizza(undefined, true)).rejects.toMatchObject({ status: 409, message: "Margherita is unavailable." });
+});
+
+test("rejects archived options and does not count them toward required selections or price", async () => {
+  const modifierGroups = pizza.modifierGroups.map(({ group }) => ({
+    group: { ...group, options: group.options.map((entry) => ["stuffed", "olives"].includes(entry.id) ? { ...entry, isArchived: true } : entry) },
+  }));
+  await expect(pricePizza(["stuffed"], false, "large", modifierGroups)).rejects.toMatchObject({
+    status: 409, message: "Stuffed crust is unavailable.",
+  });
+  await expect(pricePizza(["thin", "olives"], false, "large", modifierGroups)).rejects.toMatchObject({
+    status: 409, message: "Olives is unavailable.",
+  });
+  const [line] = await pricePizza(["thin"], false, "large", modifierGroups);
+  expect(line.unitPrice.toFixed(2)).toBe("20.00");
+  expect(line.selectedOptions.map(({ optionId }) => optionId)).toEqual(["thin"]);
+});
+
+test("ignores an archived required group and rejects selections from that group", async () => {
+  const modifierGroups = pizza.modifierGroups.map(({ group }) => ({ group: { ...group, isArchived: group.name === "Crust" } }));
+  const [line] = await pricePizza(["olives"], false, "large", modifierGroups);
+  expect(line.unitPrice.toFixed(2)).toBe("21.25");
+  await expect(pricePizza(["stuffed", "olives"], false, "large", modifierGroups)).rejects.toMatchObject({
+    status: 409, message: "Crust is unavailable.",
+  });
 });
 
 test("merges matching pending lines with reordered options and keeps different sizes and extras separate", async () => {

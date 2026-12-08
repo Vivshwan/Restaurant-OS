@@ -162,6 +162,7 @@ model ModifierGroup {
   name          String
   selectionType ModifierSelectionType
   isRequired    Boolean                 @default(false)
+  isArchived    Boolean                 @default(false)
   minSelect     Int                     @default(0)
   maxSelect     Int?
   sortOrder     Int                     @default(0)
@@ -179,6 +180,7 @@ model ModifierOption {
   priceDelta  Decimal       @default(0) @db.Decimal(12, 2)
   isVeg       Boolean
   isAvailable Boolean       @default(true)
+  isArchived  Boolean       @default(false)
   sortOrder   Int           @default(0)
 
   @@unique([groupId, name])

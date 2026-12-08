@@ -24,11 +24,12 @@ export async function getMenu(restaurantId: string) {
             select: { id: true, name: true, price: true, isDefault: true, isAvailable: true, sortOrder: true },
           },
           modifierGroups: {
-            where: { group: { restaurantId } },
+            where: { group: { restaurantId, isArchived: false } },
             orderBy: [{ sortOrder: "asc" }, { group: { sortOrder: "asc" } }, { groupId: "asc" }],
             select: { sortOrder: true, group: { select: {
               id: true, name: true, selectionType: true, isRequired: true, minSelect: true, maxSelect: true,
               options: {
+                where: { isArchived: false },
                 orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
                 select: { id: true, name: true, priceDelta: true, isVeg: true, isAvailable: true, sortOrder: true },
               },
@@ -42,9 +43,11 @@ export async function getMenu(restaurantId: string) {
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
     items: menuItems.map(({ price, variants, modifierGroups, ...item }) => {
-      const sizes = variants.map((variant) => ({ ...variant, price: variant.price.toNumber() }));
+      const sizes = variants.filter(({ isAvailable }) => isAvailable)
+        .map((variant) => ({ ...variant, price: variant.price.toNumber() }));
       return {
         ...item, price: price.toNumber(), variants: sizes,
+        isAvailable: item.isAvailable && (!variants.length || sizes.length > 0),
         fromPrice: sizes.length ? Math.min(...sizes.map((variant) => variant.price)) : price.toNumber(),
         modifierGroups: modifierGroups.map(({ sortOrder, group: { options, ...group } }) => ({
           ...group, sortOrder,

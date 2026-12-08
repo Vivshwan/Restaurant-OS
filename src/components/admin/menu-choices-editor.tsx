@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { ConfirmArchive } from "@/components/admin/confirm-archive";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { FormError } from "@/components/admin/form-error";
 import { EditorButtons, type EditorProps } from "@/components/admin/menu-editor";
@@ -154,12 +155,14 @@ function ModifierOptionEditor({ group, option, ...editor }: EditorProps & {
 }
 
 export function ModifierGroupsManager({ groups, ...editor }: EditorProps & { groups: AdminModifierGroup[] }) {
+  const active = groups.filter(({ isArchived }) => !isArchived);
   return (
     <div className="space-y-4">
       <ModifierGroupEditor {...editor} />
-      {!groups.length && <EmptyState title="No modifier groups yet" description="Add a group for choices such as crusts, toppings or dips." />}
-      {groups.map((group) => {
+      {!active.length && <EmptyState title="No active modifier groups" description="Add a group or restore one from the Archived tab." />}
+      {active.map((group) => {
         const { minimum, maximum } = modifierLimits(group);
+        const activeOptions = group.options.filter(({ isArchived }) => !isArchived);
         return (
           <Card key={group.id} className="space-y-3 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -170,22 +173,35 @@ export function ModifierGroupsManager({ groups, ...editor }: EditorProps & { gro
                   {minimum > 0 && ` · Min ${minimum}`}{Number.isFinite(maximum) && ` · Max ${maximum}`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2"><ModifierGroupEditor group={group} {...editor} /><ModifierOptionEditor group={group} {...editor} /></div>
+              <div className="flex flex-wrap gap-2">
+                <ModifierGroupEditor group={group} {...editor} />
+                <ModifierOptionEditor group={group} {...editor} />
+                <ConfirmArchive label="Archive group" title={`Archive group ${group.name}?`}
+                  description="Customers will no longer see this group. Its options and dish attachments will be kept."
+                  pending={editor.pending} onConfirm={() => editor.submit({ action: "archiveModifierGroup", id: group.id })} />
+                <DeleteGroup group={group} {...editor} />
+              </div>
             </div>
-            {group.options.length ? (
+            {activeOptions.length ? (
               <ul className="divide-y divide-border border-t border-border">
-                {group.options.map((option) => (
+                {activeOptions.map((option) => (
                   <li key={option.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="wrap-break-word font-medium">{option.name}</span><Price amount={Number(option.priceDelta)} />
                       <StatusBadge label={option.isVeg ? "Veg" : "Non-veg"} tone={option.isVeg ? "success" : "neutral"} />
                       {!option.isAvailable && <StatusBadge label="Unavailable" tone="neutral" />}
                     </div>
-                    <ModifierOptionEditor option={option} group={group} {...editor} />
+                    <div className="flex flex-wrap gap-2">
+                      <ModifierOptionEditor option={option} group={group} {...editor} />
+                      <ConfirmArchive label="Archive option" title={`Archive option ${option.name}?`}
+                        description={`Customers will no longer be able to choose this option in ${group.name}. Past orders retain their selections.`}
+                        pending={editor.pending} onConfirm={() => editor.submit({ action: "archiveModifierOption", groupId: group.id, id: option.id })} />
+                      <DeleteOption group={group} option={option} {...editor} />
+                    </div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted-foreground">No options yet.</p>}
+            ) : <p className="text-sm text-muted-foreground">No active options. Add an option or restore one from Archived.</p>}
           </Card>
         );
       })}
@@ -193,8 +209,68 @@ export function ModifierGroupsManager({ groups, ...editor }: EditorProps & { gro
   );
 }
 
+function DeleteGroup({ group, ...editor }: EditorProps & { group: AdminModifierGroup }) {
+  const optionNames = group.options.map(({ name }) => name).join(", ");
+  const dishes = group.dishes.map(({ name }) => name).join(", ");
+  return <ConfirmDelete label="Delete group" title={`Delete group ${group.name}?`}
+    description={[
+      optionNames ? `This also deletes its options: ${optionNames}.` : "This group has no options.",
+      dishes ? `It removes the group from these dishes: ${dishes}.` : "This group is attached to no dishes.",
+      "Past orders retain their selections. This cannot be undone.",
+    ].join(" ")}
+    pending={editor.pending} onConfirm={() => editor.submit({ action: "deleteModifierGroup", id: group.id })} />;
+}
+
+function DeleteOption({ group, option, ...editor }: EditorProps & {
+  group: AdminModifierGroup; option: AdminModifierGroup["options"][number];
+}) {
+  return <ConfirmDelete label="Delete option" title={`Delete option ${option.name}?`}
+    description={`This permanently removes the option from ${group.name} and all dishes using that group. Past orders retain their selections. This cannot be undone.`}
+    pending={editor.pending} onConfirm={() => editor.submit({ action: "deleteModifierOption", groupId: group.id, id: option.id })} />;
+}
+
+export function ArchivedModifiers({ groups, ...editor }: EditorProps & { groups: AdminModifierGroup[] }) {
+  const archivedGroups = groups.filter(({ isArchived }) => isArchived);
+  const archivedOptions = groups.flatMap((group) => group.options.filter(({ isArchived }) => isArchived)
+    .map((option) => ({ group, option })));
+  return (
+    <>
+      {archivedGroups.length > 0 && <Card className="space-y-3 p-4">
+        <h2 className="text-panel">Modifier groups</h2>
+        <ul className="divide-y divide-border">
+          {archivedGroups.map((group) => <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <span className="wrap-break-word font-medium">{group.name}</span>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore group ${group.name}`}
+                onClick={() => void editor.submit({ action: "restoreModifierGroup", id: group.id })}>Restore</Button>
+              <DeleteGroup group={group} {...editor} />
+            </div>
+          </li>)}
+        </ul>
+      </Card>}
+      {archivedOptions.length > 0 && <Card className="space-y-3 p-4">
+        <h2 className="text-panel">Modifier options</h2>
+        <ul className="divide-y divide-border">
+          {archivedOptions.map(({ group, option }) => <li key={option.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <div className="min-w-0">
+              <p className="wrap-break-word font-medium">{option.name}</p>
+              <p className="text-sm text-muted-foreground">{group.name}{group.isArchived && " · Group is archived"}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore option ${option.name}`}
+                onClick={() => void editor.submit({ action: "restoreModifierOption", groupId: group.id, id: option.id })}>Restore</Button>
+              <DeleteOption group={group} option={option} {...editor} />
+            </div>
+          </li>)}
+        </ul>
+      </Card>}
+    </>
+  );
+}
+
 export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { item: AdminMenuItem; groups: AdminModifierGroup[] }) {
   const [error, setError] = useState<string | null>(null);
+  const activeGroups = groups.filter(({ isArchived }) => !isArchived);
   return (
     <Dialog onOpenChange={(open) => { if (open) setError(null); }}>
       <DialogTrigger asChild><Button type="button" variant="outline" className="h-9" disabled={editor.pending}
@@ -215,7 +291,7 @@ export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { i
                   </div>
                   <div className="flex gap-2">
                     <VariantEditor item={item} variant={variant} {...editor} />
-                    <ConfirmDelete title={`Delete size ${variant.name}?`} description="Existing orders retain their saved size."
+                    <ConfirmDelete label="Delete size" title={`Delete size ${variant.name}?`} description="Existing orders retain their saved size. This cannot be undone."
                       pending={editor.pending} onConfirm={() => editor.submit({ action: "deleteVariant", menuItemId: item.id, id: variant.id })} />
                   </div>
                 </li>
@@ -225,9 +301,9 @@ export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { i
         </section>
         <section className="space-y-2 border-t border-border pt-3">
           <h3 className="font-semibold">Modifier groups</h3>
-          {!groups.length && <p className="text-sm text-muted-foreground">Create a group in the Modifier groups tab.</p>}
+          {!activeGroups.length && <p className="text-sm text-muted-foreground">Add a modifier group or restore one from Archived.</p>}
           <ul className="divide-y divide-border">
-            {groups.map((group) => {
+            {activeGroups.map((group) => {
               const attached = item.groupIds.includes(group.id);
               const incompatible = !attached && item.isVeg && group.options.some(({ isVeg }) => !isVeg);
               return <li className="flex items-center justify-between gap-2 py-2" key={group.id}>

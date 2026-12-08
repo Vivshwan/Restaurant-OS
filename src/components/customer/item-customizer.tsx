@@ -85,6 +85,7 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
                   {Number.isFinite(maximum) ? `Choose up to ${maximum}` : "Choose any"}
                   {minimum > 1 && minimum < maximum && ` · At least ${minimum}`}
                 </p>
+                {!group.options.length && <p className="text-sm text-muted-foreground">No options available.</p>}
                 <div className="flex flex-wrap gap-2">
                   {group.options.map((option) => {
                     const selected = optionIds.includes(option.id);
