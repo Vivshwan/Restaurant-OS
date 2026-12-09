@@ -1,0 +1,128 @@
+.layout {
+  padding: 1rem;
+}
+
+.receipt {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 80mm;
+  margin: 1rem auto 0;
+  border: 1px solid #ccc;
+  padding: 4mm;
+  background: #fff;
+  color: #000;
+  overflow-wrap: anywhere;
+  font: 0.78rem/1.4 ui-monospace, Consolas, monospace;
+}
+
+.receipt[data-paper="a4"] {
+  max-width: 36rem;
+}
+
+.header,
+.footer,
+.banner {
+  text-align: center;
+}
+
+.restaurant {
+  font-size: 1.125em;
+  font-weight: 700;
+}
+
+.title {
+  margin-top: 0.45em;
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.metadata,
+.items,
+.totals,
+.payment,
+.footer {
+  margin-top: 0.6em;
+  border-top: 1px dashed;
+  padding-top: 0.6em;
+}
+
+.banner {
+  margin-top: 0.6em;
+  border: 1px solid;
+  padding: 0.3em;
+  font-weight: 700;
+}
+
+.item + .item {
+  margin-top: 0.4em;
+}
+
+.amountRow,
+.grandTotal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.7em;
+  align-items: start;
+}
+
+.amountRow > :last-child,
+.grandTotal > :last-child {
+  white-space: nowrap;
+}
+
+.detail,
+.note {
+  padding-left: 1em;
+}
+
+.note {
+  font-size: 0.88em;
+  white-space: pre-wrap;
+}
+
+.grandTotal {
+  margin-top: 0.25em;
+  font-size: 1.22em;
+  font-weight: 700;
+}
+
+.footer {
+  font-size: 0.9em;
+}
+
+@page receipt-thermal {
+  size: 80mm 297mm;
+  margin: 4mm;
+}
+
+@page receipt-a4 {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  .receipt,
+  .receipt[data-paper="a4"] {
+    max-width: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    font-size: 9pt;
+    page: receipt-thermal;
+  }
+
+  .receipt[data-paper="a4"] {
+    font-size: 11pt;
+    page: receipt-a4;
+  }
+
+  .header,
+  .metadata,
+  .banner,
+  .item,
+  .totals,
+  .payment,
+  .footer {
+    break-inside: avoid;
+  }
+}

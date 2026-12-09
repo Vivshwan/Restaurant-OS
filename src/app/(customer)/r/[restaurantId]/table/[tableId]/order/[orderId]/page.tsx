@@ -10,6 +10,7 @@ import { PaymentStatus } from "@/generated/prisma/enums";
 import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, isTerminalOrderStatus } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
+import { customerReceiptPath } from "@/lib/receipt-links";
 
 export default async function OrderPage({ params }: {
   params: Promise<{ restaurantId: string; tableId: string; orderId: string }>;
@@ -51,6 +52,9 @@ export default async function OrderPage({ params }: {
             <BillTotals subtotal={order.subtotal.toNumber()} tax={order.tax.toNumber()} total={order.total.toNumber()} />
           </div>
           <div className="space-y-3">
+            <Button asChild variant="outline" className="w-full">
+              <Link href={customerReceiptPath({ restaurantId, tableId, orderId })} prefetch={false}>View bill</Link>
+            </Button>
             {canPay && (
               <PaymentCheckout key={order.id} scope={{ restaurantId, tableId, orderId: order.id }}
                 restaurantName={order.restaurant.name} feedbackPath={feedbackPath} />

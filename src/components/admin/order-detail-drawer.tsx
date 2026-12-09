@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Price } from "@/components/shared/price";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatAdminOrderDate, orderStatusLabels } from "@/lib/admin-orders";
+import { adminReceiptPath } from "@/lib/receipt-links";
 import type { AdminOrderDetail } from "@/services/order-admin.service";
 
 const providerNames: Record<string, string> = { cash: "Cash", razorpay: "Razorpay" };
@@ -32,6 +35,10 @@ export function OrderDetailDrawer({ order, closeHref }: { order: AdminOrderDetai
           <p className="text-sm text-muted-foreground">{formatAdminOrderDate(order.createdAt)}</p>
         </SheetHeader>
         <div className="space-y-4 px-5 pb-5">
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link href={adminReceiptPath(order.id)} prefetch={false}>Print receipt</Link></Button>
+            <Button asChild variant="outline"><a href={`${adminReceiptPath(order.id)}/pdf`}>Download PDF</a></Button>
+          </div>
           <section className="space-y-3 border-t border-border pt-4" aria-labelledby="history-items">
             <h3 id="history-items" className="font-semibold">Items</h3>
             <ul className="space-y-3 text-sm">

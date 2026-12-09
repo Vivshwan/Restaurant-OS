@@ -6,6 +6,8 @@ import { menuImageHosts } from "./src/lib/menu-image-hosts";
 const config: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
+  serverExternalPackages: ["@react-pdf/renderer"],
+  outputFileTracingIncludes: { "/**/receipt/pdf": ["./public/fonts/noto-sans-*.woff"] },
   images: {
     remotePatterns: menuImageHosts.map((hostname) => ({ protocol: "https", hostname, port: "" })),
   },

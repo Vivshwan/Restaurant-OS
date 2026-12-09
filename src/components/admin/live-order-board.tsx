@@ -1,6 +1,7 @@
 "use client";
 
 import { Volume2, VolumeX } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { ConfirmAdminAction } from "@/components/admin/confirm-admin-action";
@@ -103,6 +104,8 @@ function OrderCard({ order, now, refresh }: { order: ActiveAdminOrder; now: numb
 }
 
 export function LiveOrderBoard({ initialOrders }: { initialOrders: ActiveAdminOrder[] }) {
+  const router = useRouter();
+  const activeIds = useRef(new Set(initialOrders.map(({ id }) => id)));
   const [now, setNow] = useState<number | null>(null);
   const [seenOrders] = useState(() => new Set(initialOrders.map(({ id }) => id)));
   const muted = useSyncExternalStore(subscribeToMutePreference, readMutePreference, () => false);
@@ -132,6 +135,11 @@ export function LiveOrderBoard({ initialOrders }: { initialOrders: ActiveAdminOr
   }, []);
 
   const notify = useCallback((orders: ActiveAdminOrder[]) => {
+    const nextIds = new Set(orders.map(({ id }) => id));
+    const orderLeftBoard = [...activeIds.current].some((id) => !nextIds.has(id));
+    activeIds.current = nextIds;
+    if (orderLeftBoard) router.refresh();
+
     const newOrders = orders.filter(({ id }) => !seenOrders.has(id));
     if (!newOrders.length) return;
     for (const order of newOrders) seenOrders.add(order.id);
@@ -156,7 +164,7 @@ export function LiveOrderBoard({ initialOrders }: { initialOrders: ActiveAdminOr
     } catch {
       // The browser can suspend audio between the poll and playback.
     }
-  }, [seenOrders]);
+  }, [router, seenOrders]);
 
   const { data: orders, failed, refresh } = useAdminPolling("/api/admin/orders/active", initialOrders, { onUpdate: notify });
 

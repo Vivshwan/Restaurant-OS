@@ -10,6 +10,7 @@ import { PaymentStatus } from "@/generated/prisma/enums";
 import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, getTableOrderPath } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
+import { customerReceiptPath } from "@/lib/receipt-links";
 
 export default async function OrderFeedbackPage({ params, searchParams }: {
   params: Promise<{ restaurantId: string; tableId: string; orderId: string }>;
@@ -30,6 +31,9 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
       <header className="space-y-3 border-t border-primary/60 py-4">
         <p className="wrap-break-word text-sm font-semibold text-primary">{order.restaurant.name}</p>
         <h1 className="font-display text-display text-primary">{showThanks ? "Thank you" : "Payment complete"}</h1>
+        <Button asChild variant="outline">
+          <Link href={customerReceiptPath({ restaurantId, tableId, orderId })} prefetch={false}>View bill</Link>
+        </Button>
       </header>
       {order.items.length > 0 && <Card className="space-y-3 p-4 sm:p-6">
         <h2 className="font-display text-section text-primary">Items ordered</h2>
