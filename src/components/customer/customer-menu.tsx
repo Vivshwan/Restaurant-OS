@@ -135,12 +135,12 @@ function MenuCard({ item, cart, quantity, cartFull, onCustomize }: {
   );
 }
 
-export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, initialGuest }: {
+export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, profile }: {
   categories: CustomerMenuData;
   restaurantId: string;
   tableId: string;
   taxPercent: number;
-  initialGuest: { name: string; phone: string };
+  profile: import("@/lib/customer-session").CheckoutProfile;
 }) {
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
@@ -310,7 +310,7 @@ export function CustomerMenu({ categories, restaurantId, tableId, taxPercent, in
         )}
       </div>
       <CartCheckout cart={cart} restaurantId={restaurantId} tableId={tableId}
-        taxPercent={taxPercent} initialGuest={initialGuest} items={checkoutItems} availableLines={availableLines}
+        taxPercent={taxPercent} profile={profile} items={checkoutItems} availableLines={availableLines}
         editableItems={menuById} onEdit={(item, line) => setCustomizing({ item, line })}
       />
       {customizing && <ItemCustomizer item={customizing.item} line={customizing.line}

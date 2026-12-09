@@ -1,5 +1,7 @@
 import { PaymentStatus } from "@/generated/prisma/enums";
 import { error, success } from "@/lib/api-response";
+import { auth } from "@/lib/auth";
+import { orderAccessWhere } from "@/lib/order-access";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/server-log";
@@ -14,7 +16,7 @@ export async function POST(request: Request) {
   const { orderId, restaurantId, tableId, rating, comment } = parsed.data;
   try {
     const order = await prisma.order.findUnique({
-      where: { id: orderId, restaurantId, tableId },
+      where: orderAccessWhere({ orderId, restaurantId, tableId }, (await auth())?.user),
       select: {
         payments: { where: { status: PaymentStatus.PAID }, select: { id: true }, take: 1 },
         feedback: { select: { id: true } },

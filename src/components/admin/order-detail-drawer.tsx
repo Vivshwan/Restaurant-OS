@@ -33,6 +33,7 @@ export function OrderDetailDrawer({ order, closeHref }: { order: AdminOrderDetai
           </SheetDescription>
           <p className="break-all font-mono text-xs text-muted-foreground">{order.id}</p>
           <p className="text-sm text-muted-foreground">{formatAdminOrderDate(order.createdAt)}</p>
+          {order.maskedPhone && <p className="text-sm text-muted-foreground">{order.maskedPhone}</p>}
         </SheetHeader>
         <div className="space-y-4 px-5 pb-5">
           <div className="flex flex-wrap gap-2">

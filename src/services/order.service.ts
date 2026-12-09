@@ -29,8 +29,8 @@ function lineKey(line: Prisma.OrderItemGetPayload<{ select: typeof mergeFields }
   ]);
 }
 
-export async function placeOrder(input: OrderInput, userId?: string) {
-  const { restaurantId, tableId, items, guestName, guestPhone } = input;
+export async function placeOrder(input: OrderInput, { id: userId, verifiedPhone }: { id: string; verifiedPhone: string | null }) {
+  const { restaurantId, tableId, items, guestName } = input;
 
   return prisma.$transaction(async (db) => {
     // Updating the table first locks its row until commit, serializing placements at that table.
@@ -49,10 +49,10 @@ export async function placeOrder(input: OrderInput, userId?: string) {
     const newItems = await priceOrderItems(db, restaurantId, items);
 
     const activeOrder = await db.order.findFirst({
-      where: { restaurantId, tableId, status: { in: activeStatuses } },
+      where: { restaurantId, tableId, userId, status: { in: activeStatuses } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       select: {
-        id: true, status: true, userId: true, guestName: true, guestPhone: true,
+        id: true, status: true, guestName: true,
         items: {
           take: MAX_ORDER_ITEMS + 1,
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -106,9 +106,9 @@ export async function placeOrder(input: OrderInput, userId?: string) {
 
     const data = {
       subtotal, tax, total,
-      userId: activeOrder?.userId ?? userId ?? null,
+      userId,
       guestName: (activeOrder?.guestName ?? guestName) || null,
-      guestPhone: (activeOrder?.guestPhone ?? guestPhone) || null,
+      guestPhone: verifiedPhone,
     };
     const order = activeOrder
       ? await db.order.update({ where: { id: activeOrder.id, restaurantId }, data, select: { id: true } })

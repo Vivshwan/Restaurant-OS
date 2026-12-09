@@ -67,6 +67,7 @@ function OrderCard({ order, now, refresh }: { order: ActiveAdminOrder; now: numb
         <div className="min-w-0">
           <h3 className="text-xl font-semibold tracking-tight text-primary lg:text-2xl">Table {order.tableNumber}</h3>
           <p className="break-words text-sm text-muted-foreground">{order.customerName}</p>
+          {order.maskedPhone && <p className="text-sm text-muted-foreground">{order.maskedPhone}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {order.status === "PLACED" && <StatusBadge label="New order" tone="info" />}

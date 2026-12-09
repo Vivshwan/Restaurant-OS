@@ -4,24 +4,27 @@ import { ShoppingBag, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/customer/bill-totals";
+import { PhoneVerification } from "@/components/customer/phone-verification";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
+import { VerifiedPhone } from "@/components/customer/verified-phone";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Loader } from "@/components/shared/loader";
 import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { CheckoutProfile } from "@/lib/customer-session";
 import type { CustomerMenuItem } from "@/lib/menu-choices";
 import { getOrderStorageKey, getTableOrderPath } from "@/lib/order-tracking";
 import { cartLineKey, getCartTotals, type CartItem, type CartStore } from "@/store/cart";
-import { MAX_GUEST_NAME_LENGTH, MAX_GUEST_PHONE_LENGTH, MAX_ORDER_NOTE_LENGTH } from "@/validations/order";
+import { MAX_GUEST_NAME_LENGTH, MAX_ORDER_NOTE_LENGTH } from "@/validations/order";
 
 type CartCheckoutProps = {
   cart: CartStore;
   restaurantId: string;
   tableId: string;
   taxPercent: number;
-  initialGuest: { name: string; phone: string };
+  profile: CheckoutProfile;
   items: CartItem[];
   availableLines: ReadonlySet<string>;
   editableItems: ReadonlyMap<string, CustomerMenuItem>;
@@ -29,7 +32,7 @@ type CartCheckoutProps = {
 };
 
 export function CartCheckout({
-  cart, restaurantId, tableId, taxPercent, initialGuest, items, availableLines, editableItems, onEdit,
+  cart, restaurantId, tableId, taxPercent, profile, items, availableLines, editableItems, onEdit,
 }: CartCheckoutProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
@@ -37,8 +40,9 @@ export function CartCheckout({
   const headingId = useId();
   const router = useRouter();
   const { updateQuantity, removeItem, setNote, clear } = cart.getState();
-  const [guestName, setGuestName] = useState(initialGuest.name);
-  const [guestPhone, setGuestPhone] = useState(initialGuest.phone);
+  const [guestName, setGuestName] = useState(profile.name);
+  const [checkoutProfile, setCheckoutProfile] = useState(profile);
+  const [verifying, setVerifying] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const totals = getCartTotals(items, taxPercent);
@@ -50,6 +54,15 @@ export function CartCheckout({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (hasUnavailable || placing.current || !items.length) return;
+    if (!checkoutProfile.canOrder) {
+      setVerifying(true);
+      return;
+    }
+    await place(guestName);
+  }
+
+  async function place(name: string) {
     if (placing.current || items.length === 0 || hasUnavailable) return;
     placing.current = true;
     setIsSubmitting(true);
@@ -62,13 +75,16 @@ export function CartCheckout({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          restaurantId, tableId, guestName, guestPhone,
+          restaurantId, tableId, guestName: name,
           items: items.map(({ menuItemId, variantId, options, quantity, note }) => ({
             menuItemId, variantId, optionIds: (options ?? []).map(({ id }) => id), quantity, note,
           })),
         }),
       }).catch(() => { throw new Error(fallback); });
       const body = await response.json() as { success: boolean; data?: { orderId: string }; error?: string };
+      if (response.status === 401 || response.status === 403) {
+        setCheckoutProfile({ name: "", maskedPhone: null, signedIn: false, canOrder: false });
+      }
       if (!response.ok || !body.success || !body.data?.orderId) {
         throw new Error(body.error || fallback);
       }
@@ -117,7 +133,7 @@ export function CartCheckout({
         className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-overlay border border-border bg-card p-0 text-foreground shadow-overlay open:flex backdrop:bg-scrim sm:bottom-4 sm:rounded-overlay"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-2.5">
-          <h2 id={headingId} className="font-display text-section text-primary">Your cart</h2>
+          <h2 id={headingId} className="font-display text-section text-primary">{verifying ? "Verify your phone" : "Your cart"}</h2>
           <Button type="button" variant="quiet" className="size-11 px-0" aria-label="Close cart"
             disabled={isSubmitting} onClick={() => dialog.current?.close()}
           >
@@ -125,7 +141,15 @@ export function CartCheckout({
           </Button>
         </header>
 
-        {items.length > 0 ? (
+        {verifying ? (
+          <PhoneVerification initialName={guestName} onBack={() => setVerifying(false)}
+            onVerified={(maskedPhone, name) => {
+              setCheckoutProfile({ name, maskedPhone, signedIn: true, canOrder: true });
+              setGuestName(name);
+              setVerifying(false);
+              void place(name);
+            }} />
+        ) : items.length > 0 ? (
           <form onSubmit={submit} aria-busy={isSubmitting} className="flex min-h-0 flex-col">
             <div className="min-h-0 overflow-y-auto overscroll-contain">
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-5 px-5 py-4">
@@ -162,18 +186,16 @@ export function CartCheckout({
                     );
                   })}
                 </ul>
-                <p className="border-t border-border pt-4 text-sm text-muted-foreground">Add your contact details if you’d like the restaurant to have them.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 border-t border-border pt-4">
+                  {checkoutProfile.signedIn && <VerifiedPhone maskedPhone={checkoutProfile.maskedPhone} onLogout={() => {
+                    setCheckoutProfile({ name: "", maskedPhone: null, signedIn: false, canOrder: false });
+                    setGuestName("");
+                    setError("");
+                  }} />}
                   <Label className="grid gap-1.5">
                     <span>Name (optional)</span>
-                    <Input autoComplete="name" value={guestName} maxLength={MAX_GUEST_NAME_LENGTH}
+                    <Input className="min-h-11" autoComplete="name" value={guestName} maxLength={MAX_GUEST_NAME_LENGTH}
                       onChange={(event) => setGuestName(event.target.value)}
-                    />
-                  </Label>
-                  <Label className="grid gap-1.5">
-                    <span>Phone (optional)</span>
-                    <Input type="tel" autoComplete="tel" value={guestPhone} maxLength={MAX_GUEST_PHONE_LENGTH}
-                      onChange={(event) => setGuestPhone(event.target.value)}
                     />
                   </Label>
                 </div>
@@ -183,7 +205,7 @@ export function CartCheckout({
               <BillTotals subtotal={totals.subtotal} tax={totals.tax} total={totals.total} />
               {hasUnavailable && <p className="text-sm text-destructive">Update or remove unavailable items or choices to place your order.</p>}
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isSubmitting || hasUnavailable}>
+              <Button type="submit" className="min-h-11 w-full" disabled={isSubmitting || hasUnavailable}>
                 {isSubmitting ? <Loader label="Placing order" /> : "Place order"}
               </Button>
             </footer>

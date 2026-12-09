@@ -1,4 +1,6 @@
 import { error, success } from "@/lib/api-response";
+import { auth } from "@/lib/auth";
+import { orderAccessWhere } from "@/lib/order-access";
 import { prisma } from "@/lib/prisma";
 import { logServerError } from "@/lib/server-log";
 import { orderScopeSchema } from "@/validations/order";
@@ -13,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ orde
 
   try {
     const order = await prisma.order.findUnique({
-      where: { id: scope.data.orderId, restaurantId: scope.data.restaurantId, tableId: scope.data.tableId },
+      where: orderAccessWhere(scope.data, (await auth())?.user),
       select: { status: true, updatedAt: true },
     });
     const response = order

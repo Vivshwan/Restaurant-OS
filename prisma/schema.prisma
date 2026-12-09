@@ -50,16 +50,31 @@ enum ModifierSelectionType {
 }
 
 model User {
-  id           String       @id @default(cuid())
-  name         String
-  email        String       @unique
-  phone        String?
-  passwordHash String
-  role         Role         @default(CUSTOMER)
-  restaurants  Restaurant[]
-  orders       Order[]
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id              String       @id @default(cuid())
+  name            String
+  email           String       @unique
+  phone           String?      @unique
+  phoneVerifiedAt DateTime?
+  passwordHash    String?
+  role            Role         @default(CUSTOMER)
+  restaurants     Restaurant[]
+  orders          Order[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  ipHash     String?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([ipHash, createdAt])
 }
 
 model Restaurant {

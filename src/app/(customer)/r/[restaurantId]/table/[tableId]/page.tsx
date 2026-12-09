@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ActiveOrderBanner } from "@/components/customer/active-order-banner";
 import { CustomerMenu } from "@/components/customer/customer-menu";
 import { auth } from "@/lib/auth";
+import { getCheckoutProfile } from "@/lib/customer-session";
 import { prisma } from "@/lib/prisma";
 import { getMenu } from "@/services/menu.service";
 
@@ -17,12 +18,7 @@ export default async function TablePage({ params }: {
   if (!table?.restaurant) notFound();
 
   const [menu, session] = await Promise.all([getMenu(restaurantId), auth()]);
-  const profile = session?.user.id
-    ? await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { name: true, phone: true },
-      })
-    : null;
+  const profile = await getCheckoutProfile(session);
 
   return (
     <>
@@ -38,7 +34,7 @@ export default async function TablePage({ params }: {
       <ActiveOrderBanner restaurantId={restaurantId} tableId={tableId} />
       <CustomerMenu key={JSON.stringify([restaurantId, tableId])} categories={menu} restaurantId={restaurantId} tableId={tableId}
         taxPercent={table.restaurant.taxPercent.toNumber()}
-        initialGuest={{ name: profile?.name ?? "", phone: profile?.phone ?? "" }}
+        profile={profile}
       />
     </>
   );

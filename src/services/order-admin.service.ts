@@ -3,6 +3,7 @@ import { OrderStatus, PaymentStatus, Prisma, TableStatus } from "@/generated/pri
 import { AdminMutationError } from "@/lib/admin-mutation";
 import { activeOrderStatuses } from "@/lib/admin-orders";
 import { displayOrderItem, orderItemDisplayQuery as orderItems } from "@/lib/order-item-display";
+import { maskReceiptPhone } from "@/lib/receipt-format";
 import { prisma } from "@/lib/prisma";
 import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
 import type { OrderHistoryFilters } from "@/validations/order-admin";
@@ -11,7 +12,7 @@ const activeStatuses = { in: [...activeOrderStatuses] };
 const earliestFirst = [{ createdAt: "asc" }, { id: "asc" }] satisfies Prisma.OrderOrderByWithRelationInput[];
 const latestFirst = [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.OrderOrderByWithRelationInput[];
 const orderSummary = {
-  id: true, status: true, total: true, createdAt: true, guestName: true,
+  id: true, status: true, total: true, createdAt: true, guestName: true, guestPhone: true,
   table: { select: { number: true } },
   user: { select: { name: true } },
 } satisfies Prisma.OrderSelect;
@@ -23,7 +24,8 @@ function serializeOrder(order: Prisma.OrderGetPayload<{ select: typeof orderSumm
     total: order.total.toFixed(2),
     createdAt: order.createdAt.toISOString(),
     tableNumber: order.table.number,
-    customerName: order.user?.name || order.guestName || "Guest",
+    customerName: order.guestName || order.user?.name || "Guest",
+    maskedPhone: maskReceiptPhone(order.guestPhone),
   };
 }
 

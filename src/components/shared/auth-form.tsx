@@ -16,12 +16,12 @@ import { Input } from "@/components/ui/input";
 import { loginSchema, signupSchema } from "@/validations/auth";
 import { Loader } from "./loader";
 
-const loginFormSchema = loginSchema.extend(signupSchema.pick({ name: true, phone: true }).partial().shape);
+const loginFormSchema = loginSchema.extend(signupSchema.pick({ name: true }).partial().shape);
 type AuthFields = z.input<typeof loginFormSchema>;
 type AuthField = {
   name: keyof AuthFields;
   label: string;
-  type?: "email" | "password" | "tel";
+  type?: "email" | "password";
   autoComplete: string;
 };
 
@@ -33,7 +33,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const form = useForm<AuthFields>({
     resolver: zodResolver(isSignup ? signupSchema : loginFormSchema),
     defaultValues: isSignup
-      ? { name: "", email: "", phone: "", password: "" }
+      ? { name: "", email: "", password: "" }
       : { email: "", password: "" },
   });
   const { isSubmitting } = form.formState;
@@ -42,7 +42,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const fields: AuthField[] = [
     ...(isSignup ? [{ name: "name", label: "Name", autoComplete: "name" } as const] : []),
     { name: "email", label: "Email address", type: "email", autoComplete: "email" },
-    ...(isSignup ? [{ name: "phone", label: "Phone (optional)", type: "tel", autoComplete: "tel" } as const] : []),
     { name: "password", label: "Password", type: "password", autoComplete: isSignup ? "new-password" : "current-password" },
   ];
 
@@ -117,7 +116,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                     </div>
                   ) : (
                     <FormControl>
-                      <Input {...field} type={type ?? "text"} autoComplete={autoComplete} required={name !== "phone"} />
+                      <Input {...field} type={type ?? "text"} autoComplete={autoComplete} required />
                     </FormControl>
                   )}
                   <FormMessage />

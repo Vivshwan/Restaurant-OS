@@ -5,6 +5,8 @@ const optional = z.preprocess((value) => value === "" ? undefined : value, requi
 const webUrl = required.pipe(z.url({ protocol: /^https?$/ }));
 const optionalWebUrl = z.preprocess((value) => value === "" ? undefined : value, webUrl.optional());
 const razorpayKey = required.pipe(z.string().regex(/^rzp_(test|live)_[a-zA-Z0-9]+$/, "Use a Razorpay test or live key ID"));
+const envFlag = optional.pipe(z.enum(["true", "false"]).optional()).transform((value) => value === "true");
+const otpProvider = optional.pipe(z.enum(["mock", "msg91"]).optional());
 
 const schema = z.object({
   DATABASE_URL: required.pipe(z.url({ protocol: /^postgres(?:ql)?$/ })),
@@ -21,7 +23,24 @@ const schema = z.object({
   AI_MODEL: required,
   UPSTASH_REDIS_REST_URL: optional.pipe(z.url({ protocol: /^https$/ }).optional()),
   UPSTASH_REDIS_REST_TOKEN: optional,
+  OTP_PROVIDER: otpProvider,
+  OTP_SHOW_DEMO_CODE: envFlag,
+  ALLOW_MOCK_OTP: envFlag,
+  MSG91_AUTH_KEY: optional,
+  MSG91_TEMPLATE_ID: optional,
+  MSG91_SENDER_ID: optional,
 }).superRefine((settings, ctx) => {
+  if (process.env.NODE_ENV === "production" && !settings.OTP_PROVIDER) {
+    ctx.addIssue({ code: "custom", path: ["OTP_PROVIDER"], message: "Set the SMS provider to msg91, or explicitly configure mock mode" });
+  }
+  if (process.env.NODE_ENV === "production" && settings.OTP_PROVIDER === "mock" && !settings.ALLOW_MOCK_OTP) {
+    ctx.addIssue({ code: "custom", path: ["ALLOW_MOCK_OTP"], message: "Set to true to allow the mock provider in production" });
+  }
+  if (settings.OTP_PROVIDER === "msg91") {
+    for (const key of ["MSG91_AUTH_KEY", "MSG91_TEMPLATE_ID"] as const) {
+      if (!settings[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required when OTP_PROVIDER=msg91" });
+    }
+  }
   if (!settings.AUTH_URL && !settings.NEXTAUTH_URL) {
     ctx.addIssue({ code: "custom", path: ["AUTH_URL or NEXTAUTH_URL"], message: "Set one authentication URL" });
   }
@@ -46,6 +65,9 @@ export function getEnv() {
       issues.push("  - AUTH_URL or NEXTAUTH_URL (Set one authentication URL)");
     }
     throw new Error(`Invalid Restaurant-OS environment\n${issues.join("\n")}`);
+  }
+  if (process.env.NODE_ENV === "production" && result.data.OTP_PROVIDER === "mock") {
+    console.warn("Mock phone OTP is enabled in production. SMS delivery is disabled.");
   }
   return settings = result.data;
 }

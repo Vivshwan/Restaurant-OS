@@ -2,6 +2,8 @@ import "server-only";
 import { receipt } from "@/config/receipt";
 import { Prisma } from "@/generated/prisma/client";
 import { getAdminRestaurant } from "@/lib/admin-restaurant";
+import { auth } from "@/lib/auth";
+import { orderAccessWhere } from "@/lib/order-access";
 import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { prisma } from "@/lib/prisma";
 import { billNumber, formatReceiptDateTime, formatReceiptMoney, maskReceiptPhone, receiptTaxLine } from "@/lib/receipt-format";
@@ -94,8 +96,8 @@ async function findReceipt(where: Prisma.OrderWhereUniqueInput) {
 
 export type ReceiptData = NonNullable<Awaited<ReturnType<typeof findReceipt>>>;
 
-export function getCustomerReceipt({ orderId, restaurantId, tableId }: ReceiptScope) {
-  return findReceipt({ id: orderId, restaurantId, tableId });
+export async function getCustomerReceipt(scope: ReceiptScope) {
+  return findReceipt(orderAccessWhere(scope, (await auth())?.user));
 }
 
 export async function getAdminReceipt(orderId: string) {

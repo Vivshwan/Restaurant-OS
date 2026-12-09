@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return error(parsed.error.issues[0].message, 400);
 
-  const { email, name, phone, password } = parsed.data;
+  const { email, name, password } = parsed.data;
   const duplicateMessage = "An account with that email already exists.";
 
   try {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (existing) return error(duplicateMessage, 409);
 
     const user = await prisma.user.create({
-      data: { email, name, phone: phone || null, passwordHash: await hash(password, 12), role: Role.CUSTOMER },
+      data: { email, name, passwordHash: await hash(password, 12), role: Role.CUSTOMER },
       select: { id: true, email: true, name: true, role: true },
     });
     return success(user, 201);

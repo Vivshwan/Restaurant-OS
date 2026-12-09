@@ -4,7 +4,6 @@ export const MAX_ITEM_QUANTITY = 99;
 export const MAX_ORDER_ITEMS = 100;
 export const MAX_ORDER_NOTE_LENGTH = 240;
 export const MAX_GUEST_NAME_LENGTH = 100;
-export const MAX_GUEST_PHONE_LENGTH = 30;
 
 export function modifierLimits(group: {
   isRequired: boolean; minSelect: number; maxSelect: number | null; selectionType: "SINGLE" | "MULTIPLE";
@@ -32,7 +31,6 @@ export const orderSchema = tableScopeSchema.extend({
     note: z.string().max(MAX_ORDER_NOTE_LENGTH).trim().optional(),
   })).min(1).max(MAX_ORDER_ITEMS),
   guestName: z.string().trim().max(MAX_GUEST_NAME_LENGTH).optional(),
-  guestPhone: z.string().trim().max(MAX_GUEST_PHONE_LENGTH).optional(),
 });
 
 export type OrderInput = z.infer<typeof orderSchema>;

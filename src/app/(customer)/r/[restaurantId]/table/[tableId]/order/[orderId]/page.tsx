@@ -4,9 +4,13 @@ import { BillTotals } from "@/components/customer/bill-totals";
 import { OrderProgress } from "@/components/customer/order-progress";
 import { OrderLineList } from "@/components/customer/order-line-list";
 import { PaymentCheckout } from "@/components/customer/payment-checkout";
+import { VerifiedPhone } from "@/components/customer/verified-phone";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PaymentStatus } from "@/generated/prisma/enums";
+import { auth } from "@/lib/auth";
+import { getCheckoutProfile } from "@/lib/customer-session";
+import { orderAccessWhere } from "@/lib/order-access";
 import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, isTerminalOrderStatus } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
@@ -16,8 +20,9 @@ export default async function OrderPage({ params }: {
   params: Promise<{ restaurantId: string; tableId: string; orderId: string }>;
 }) {
   const { restaurantId, tableId, orderId } = await params;
+  const session = await auth();
   const order = await prisma.order.findUnique({
-    where: { id: orderId, restaurantId, tableId },
+    where: orderAccessWhere({ restaurantId, tableId, orderId }, session?.user),
     select: {
       id: true, status: true, updatedAt: true, subtotal: true, tax: true, total: true,
       restaurant: { select: { name: true } },
@@ -33,6 +38,7 @@ export default async function OrderPage({ params }: {
   const feedbackPath = getOrderFeedbackPath(restaurantId, tableId, order.id);
   if (order.payments.some(({ status }) => status === PaymentStatus.PAID)) redirect(feedbackPath);
   const canPay = !isTerminalOrderStatus(order.status);
+  const profile = await getCheckoutProfile(session);
 
   return (
     <div className="mx-auto max-w-5xl px-5 pt-6 sm:px-8 sm:pt-9">
@@ -40,6 +46,7 @@ export default async function OrderPage({ params }: {
         <p className="break-words text-sm font-semibold text-primary">{order.restaurant.name} · Table {order.table.number}</p>
         <h1 className="font-display text-display text-primary">Your order</h1>
         <p className="break-all text-meta text-muted-foreground">Order reference {order.id}</p>
+        {profile.signedIn && <VerifiedPhone maskedPhone={profile.maskedPhone} returnTo={getTableMenuPath(restaurantId, tableId)} />}
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <OrderProgress key={order.id} orderId={order.id} restaurantId={restaurantId} tableId={tableId}

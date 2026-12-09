@@ -12,6 +12,5 @@ export const loginSchema = z.object({ email, password });
 
 export const signupSchema = loginSchema.extend({
   name: z.string().trim().min(1, "Enter your name.").max(100),
-  phone: z.string().trim().max(30).optional(),
   password: password.refine((value) => value.length >= 8, "Use at least 8 characters."),
 });

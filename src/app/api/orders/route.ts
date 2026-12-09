@@ -1,5 +1,6 @@
 import { error, success } from "@/lib/api-response";
 import { auth } from "@/lib/auth";
+import { checkoutIdentity } from "@/lib/customer-session";
 import { rateLimit } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/server-log";
 import { OrderError, placeOrder } from "@/services/order.service";
@@ -16,7 +17,10 @@ export async function POST(request: Request) {
 
   try {
     const session = await auth();
-    return success(await placeOrder(parsed.data, session?.user.id));
+    const identity = await checkoutIdentity(session?.user.id);
+    if (!identity) return error("Sign in to place your order.", 401);
+    if (!identity.canOrder) return error("Verify your phone to place your order.", 403);
+    return success(await placeOrder(parsed.data, identity));
   } catch (cause) {
     if (cause instanceof OrderError) return error(cause.message, cause.status);
     logServerError("Order placement failed", cause);

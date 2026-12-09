@@ -7,6 +7,8 @@ import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PaymentStatus } from "@/generated/prisma/enums";
+import { auth } from "@/lib/auth";
+import { orderAccessWhere } from "@/lib/order-access";
 import { displayOrderItem, orderItemDisplayQuery } from "@/lib/order-item-display";
 import { getOrderFeedbackPath, getTableMenuPath, getTableOrderPath } from "@/lib/order-tracking";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +20,8 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
 }) {
   const { restaurantId, tableId, orderId } = await params;
   const order = await prisma.order.findUnique({
-    where: { id: orderId, restaurantId, tableId, payments: { some: { status: PaymentStatus.PAID } } },
+    where: { ...orderAccessWhere({ restaurantId, tableId, orderId }, (await auth())?.user),
+      payments: { some: { status: PaymentStatus.PAID } } },
     select: { total: true, restaurant: { select: { name: true } }, feedback: { select: { id: true } }, items: orderItemDisplayQuery },
   });
   if (!order) redirect(getTableOrderPath(restaurantId, tableId, orderId));

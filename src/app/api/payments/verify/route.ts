@@ -1,4 +1,7 @@
 import { error, success } from "@/lib/api-response";
+import { auth } from "@/lib/auth";
+import { orderAccessWhere } from "@/lib/order-access";
+import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { logServerError } from "@/lib/server-log";
 import { PaymentError, verifyPayment } from "@/services/payment.service";
@@ -14,6 +17,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return error("Invalid payment confirmation details.", 400);
 
   try {
+    const order = await prisma.order.findUnique({
+      where: orderAccessWhere(parsed.data, (await auth())?.user), select: { id: true },
+    });
+    if (!order) return error("Order not found.", 404);
     return success(await verifyPayment(parsed.data));
   } catch (cause) {
     if (cause instanceof PaymentError) return error(cause.message, cause.status);

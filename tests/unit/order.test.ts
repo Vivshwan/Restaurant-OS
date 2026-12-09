@@ -8,6 +8,7 @@ const transaction = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: transaction } }));
 
 const scope = { restaurantId: "restaurant", tableId: "table" };
+const customer = { id: "customer-one", verifiedPhone: "+919876543210" };
 const category = { isArchived: false };
 const option = (id: string, name: string, price: string) => ({
   id, name, priceDelta: new Prisma.Decimal(price), isAvailable: true, isArchived: false,
@@ -54,7 +55,7 @@ test("prices a new order from the restaurant menu and computes tax on the server
     items: [{ menuItemId: "nachos", quantity: 3, unitPrice: "0.01" }],
   });
 
-  await expect(placeOrder(input)).resolves.toEqual({ orderId: "new-order" });
+  await expect(placeOrder(input, customer)).resolves.toEqual({ orderId: "new-order" });
   expect(db.menuItem.findMany).toHaveBeenCalledWith(expect.objectContaining({
     where: { restaurantId: scope.restaurantId, id: { in: ["nachos"] } },
   }));
@@ -70,7 +71,7 @@ test("keeps saved prices on an open bill and rounds a half-paise of tax up", asy
     items: [{ menuItemId: "nachos", quantity: 3, unitPrice: new Prisma.Decimal("2.01") }],
     payments: [],
   });
-  await placeOrder(orderSchema.parse({ ...scope, items: [{ menuItemId: "nachos", quantity: 4 }] }));
+  await placeOrder(orderSchema.parse({ ...scope, items: [{ menuItemId: "nachos", quantity: 4 }] }), customer);
 
   const [{ data: charge }] = db.order.update.mock.calls[0];
   expect([charge.subtotal.toFixed(2), charge.tax.toFixed(2), charge.total.toFixed(2)]).toEqual(["14.15", "1.42", "15.57"]);
@@ -117,7 +118,7 @@ test("requires an available size belonging to the item", async () => {
   await expect(pricePizza(undefined, false, "another-item-size")).rejects.toThrow("That size does not belong to Margherita.");
   const db = mockOrderDatabase("0", "0");
   db.menuItem.findMany.mockResolvedValue([{ ...pizza, variants: [{ ...pizza.variants[1], isAvailable: false }] }]);
-  await expect(placeOrder({ ...scope, items: [pizzaLine] })).rejects.toMatchObject({ status: 409, message: "Large is unavailable." });
+  await expect(placeOrder({ ...scope, items: [pizzaLine] }, customer)).rejects.toMatchObject({ status: 409, message: "Large is unavailable." });
 });
 
 test("rejects an archived item even when it is marked available", async () => {
@@ -161,9 +162,28 @@ test("merges matching pending lines with reordered options and keeps different s
     }],
   });
   db.menuItem.findMany.mockResolvedValue([pizza]);
-  await placeOrder({ ...scope, items: [pizzaLine, { ...pizzaLine, variantId: "regular" }, { ...pizzaLine, optionIds: ["thin"] }] });
+  await placeOrder({ ...scope, items: [pizzaLine, { ...pizzaLine, variantId: "regular" }, { ...pizzaLine, optionIds: ["thin"] }] }, customer);
   expect(db.orderItem.update).toHaveBeenCalledWith({
     where: { id: "existing-line", orderId: "open-order" }, data: { quantity: 3 },
   });
   expect(db.orderItem.createManyAndReturn.mock.calls[0][0].data).toHaveLength(2);
+});
+
+test("appends only to the current customer's active bill and uses their verified phone", async () => {
+  const db = mockOrderDatabase("8.50", "5");
+  const input = orderSchema.parse({
+    ...scope, guestPhone: "+919999999999", items: [{ menuItemId: "nachos", quantity: 1 }],
+  });
+  const openOrder = { id: "open-order", status: "PLACED", payments: [], items: [] };
+  db.order.findFirst.mockImplementation(async ({ where }) => where.userId === customer.id ? openOrder : null);
+
+  await expect(placeOrder(input, customer)).resolves.toEqual({ orderId: "open-order" });
+  const other = { id: "customer-two", verifiedPhone: "+919876543211" };
+  await expect(placeOrder(input, other)).resolves.toEqual({ orderId: "new-order" });
+  expect(db.order.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+    where: { ...scope, userId: other.id, status: { in: ["PLACED", "PREPARING", "SERVED"] } },
+  }));
+  expect(db.order.create).toHaveBeenCalledWith(expect.objectContaining({
+    data: expect.objectContaining({ userId: other.id, guestPhone: other.verifiedPhone }),
+  }));
 });
