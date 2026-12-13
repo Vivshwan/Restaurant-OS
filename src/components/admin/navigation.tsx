@@ -30,10 +30,18 @@ export function AdminNavigation({ expanded, lowStock, activeOrders, onNavigate }
         {Object.entries(adminSections).map(([segment, label]) => {
           const href = `/admin/${segment}`;
           const active = pathname === href || pathname.startsWith(`${href}/`);
+          const stockHash = lowStock > 0 ? "#stock?status=attention" : "#stock";
           const Icon = icons[segment as keyof typeof icons];
           return (
             <li key={href}>
-              <Link href={href} onClick={onNavigate} title={label} aria-current={active ? "page" : undefined} className={cn(
+              <Link href={segment === "inventory" ? `${href}${stockHash}` : href}
+                onClick={(event) => {
+                  if (segment === "inventory" && active && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
+                    window.location.hash = stockHash;
+                  }
+                  onNavigate?.();
+                }} title={label} aria-current={active ? "page" : undefined} className={cn(
                 "relative flex min-h-10 items-center gap-2.5 rounded-control border border-transparent px-3 text-sm font-medium",
                 active ? "border-primary/80 bg-success-subtle font-semibold text-primary shadow-[inset_0_0_12px_#e3bd6217]" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}>

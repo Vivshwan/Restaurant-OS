@@ -8,7 +8,8 @@ import type { ZodType } from "zod";
 export type AdminMutationSubmit = (input: unknown, reportError?: (message: string) => void) => Promise<boolean>;
 
 export function useAdminMutation<T>(
-  path: string, schema: ZodType<T>, { method = "POST", onSuccess }: { method?: "POST" | "PATCH"; onSuccess?: () => void } = {},
+  path: string, schema: ZodType<T>, { method = "POST", onSuccess, sendOriginal = false }:
+    { method?: "POST" | "PATCH"; onSuccess?: () => void; sendOriginal?: boolean } = {},
 ) {
   const router = useRouter();
   const saving = useRef(false);
@@ -30,7 +31,7 @@ export function useAdminMutation<T>(
       const response = await fetch(path, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(sendOriginal ? input : parsed.data),
       });
       const result = await response.json() as { success: true; data: { message: string } } | { success: false; error: string };
       if (!result.success) {

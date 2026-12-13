@@ -9,6 +9,6 @@ export async function getAdminRestaurant() {
   return prisma.restaurant.findFirst({
     where: { ownerId: user.id, owner: { role: "ADMIN" } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, name: true },
+    select: { id: true, name: true, ownerId: true },
   });
 }

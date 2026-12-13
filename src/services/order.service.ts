@@ -124,7 +124,7 @@ export async function placeOrder(input: OrderInput, { id: userId, verifiedPhone 
       select: { id: true },
     }) : [];
     if (activeOrder?.status === OrderStatus.PREPARING || activeOrder?.status === OrderStatus.SERVED) {
-      await deductOrderStock(db, restaurantId, order.id, [...updates.keys(), ...placedItems.map(({ id }) => id)]);
+      await deductOrderStock(db, restaurantId, order.id, [...updates.keys(), ...placedItems.map(({ id }) => id)], userId);
     }
 
     return { orderId: order.id };

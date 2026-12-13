@@ -54,8 +54,29 @@ export async function saveInventoryMapping(restaurantId: string, input: Inventor
 }
 
 export async function getInventoryMappings(restaurantId: string) {
-  const catalog = await loadInventoryCatalog(prisma, restaurantId);
+  const [catalog, categories, groups] = await Promise.all([
+    loadInventoryCatalog(prisma, restaurantId),
+    prisma.category.findMany({
+      where: { restaurantId }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, menuItems: {
+        where: { restaurantId }, orderBy: { name: "asc" },
+        select: { id: true, name: true, isAvailable: true, isArchived: true, stockUnavailable: true, variants: {
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+          select: { id: true, name: true, portionFactor: true, stockUnavailable: true },
+        } },
+      } },
+    }),
+    prisma.modifierGroup.findMany({
+      where: { restaurantId }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, options: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, isArchived: true } } },
+    }),
+  ]);
   return {
+    categories: categories.map(({ menuItems, ...category }) => ({ ...category, dishes: menuItems.map(({ variants, ...dish }) => ({
+      ...dish, variants: variants.map(({ portionFactor, ...variant }) => ({ ...variant, portionFactor: portionFactor.toString() })),
+    })) })),
+    groups,
     dishes: [...catalog.dishes.values()].map(({ id, recipes, components }) => ({
       id, recipe: recipes.map(({ inventoryItemId, quantityRequired }) => ({ inventoryItemId, quantity: quantityRequired.toString() })),
       components: components.map(({ quantity, ...component }) => ({ ...component, quantity: quantity.toString() })),

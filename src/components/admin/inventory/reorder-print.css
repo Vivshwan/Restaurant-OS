@@ -1,0 +1,45 @@
+@media print {
+  body:has(.inventory-print) {
+    background: white;
+  }
+
+  body:has(.inventory-print) * {
+    visibility: hidden;
+  }
+
+  body:has(.inventory-print) :is(main, main > div, [role="tabpanel"]) {
+    position: static;
+    display: block;
+    overflow: visible;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body:has(.inventory-print) .inventory-print {
+    position: static;
+    width: 100%;
+    padding: 0.35in;
+  }
+
+  body:has(.inventory-print) .inventory-print,
+  body:has(.inventory-print) .inventory-print * {
+    visibility: visible;
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+
+  body:has(.inventory-print) :is(header, aside, nav, [role="tablist"], .inventory-print-hide) {
+    display: none !important;
+  }
+
+  body:has(.inventory-print) .inventory-print [role="region"] {
+    max-height: none;
+    overflow: visible;
+  }
+
+  body:has(.inventory-print) .inventory-print tr {
+    break-inside: avoid;
+  }
+}

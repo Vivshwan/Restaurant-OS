@@ -15,7 +15,7 @@ export function requiresStockCountNote(onHand: Prisma.Decimal, counted: Prisma.D
   return counted.minus(onHand).abs().gt(onHand.abs().times("0.1"));
 }
 
-export async function inventoryOperation(restaurantId: string, input: InventoryOperation) {
+export async function inventoryOperation(restaurantId: string, input: InventoryOperation, createdById?: string) {
   return prisma.$transaction(async (db) => {
     await lockRestaurantStock(db, restaurantId);
     const lines = "lines" in input ? input.lines : [input];
@@ -32,7 +32,7 @@ export async function inventoryOperation(restaurantId: string, input: InventoryO
         needsStockCount: stock.needsStockCount,
       };
       const movement: Prisma.StockMovementCreateManyInput = {
-        inventoryItemId: stock.id, type: "MANUAL_ADJUSTMENT", quantityChange: amount, unitCost: stock.unitCost,
+        inventoryItemId: stock.id, type: "MANUAL_ADJUSTMENT", quantityChange: amount, unitCost: stock.unitCost, createdById,
       };
       switch (input.action) {
         case "purchase": {

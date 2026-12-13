@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
 import { ConfirmArchive } from "@/components/admin/confirm-archive";
@@ -149,8 +150,15 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                             <Switch aria-label={item.name + " availability"} checked={item.isAvailable} disabled={editor.pending}
                               className="h-9 before:inset-y-1.5 data-[state=checked]:before:bg-success"
                               onCheckedChange={(isAvailable) => void editor.submit({ action: "setAvailability", id: item.id, isAvailable })} />
-                            <StatusBadge label={item.stockUnavailable ? "Out of stock" : item.isAvailable ? "Available" : "Unavailable"}
-                              tone={item.stockUnavailable ? "danger" : item.isAvailable ? "success" : "neutral"} />
+                            <StatusBadge label={item.isAvailable ? "Switched on" : "Switched off (manual)"}
+                              tone={item.isAvailable ? "success" : "neutral"} />
+                            {(item.stockUnavailable || !item.isRecipeTracked) &&
+                              <Link className="inline-flex min-h-9 items-center rounded-control focus-visible:outline-primary"
+                                href={`/admin/inventory#recipes?dish=${encodeURIComponent(item.id)}`}
+                                aria-label={`${item.stockUnavailable ? "Out of stock (auto)" : "No recipe"} · Open recipe for ${item.name}`}>
+                                <StatusBadge label={item.stockUnavailable ? "Out of stock (auto)" : "No recipe"}
+                                  tone={item.stockUnavailable ? "danger" : "neutral"} />
+                              </Link>}
                           </div>
                         </TableCell>
                         <TableCell>

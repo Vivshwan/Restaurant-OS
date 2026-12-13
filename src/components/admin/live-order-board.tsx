@@ -127,7 +127,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
           onConfirm={() => submit({ status: "CANCELLED", stockAction: order.stockWasDeducted ? stockAction : undefined })}>
           {order.stockWasDeducted && <label className="grid gap-1 text-sm">
             Stock action
-            <select className="rounded-md border bg-background p-2" disabled={pending}
+            <select className="min-h-11 rounded-control border border-control-border bg-muted px-3 py-2 text-sm focus-visible:outline-primary" disabled={pending}
               value={stockAction ?? (served ? "" : "RESTORE")}
               onChange={(event) => setStockAction(event.target.value === "RESTORE" || event.target.value === "WASTE" ? event.target.value : undefined)}>
               <option value="" disabled>Choose an action</option>

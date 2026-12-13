@@ -18,7 +18,7 @@ export function isPrismaError(cause: unknown, code: string) {
 export async function handleAdminMutation<T>(
   request: Request,
   schema: ZodType<T>,
-  mutate: (restaurantId: string, input: T) => Promise<string>,
+  mutate: (restaurantId: string, input: T, actor: { userId: string }) => Promise<string>,
   describeFailure?: (cause: unknown) => { message: string; status: number },
 ) {
   try {
@@ -31,7 +31,7 @@ export async function handleAdminMutation<T>(
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return error(parsed.error.issues[0].message, 400);
 
-    return success({ message: await mutate(restaurant.id, parsed.data) });
+    return success({ message: await mutate(restaurant.id, parsed.data, { userId: restaurant.ownerId }) });
   } catch (cause) {
     if (cause instanceof AdminMutationError) return error(cause.message, cause.status);
     if (isPrismaError(cause, "P2025")) return error("This record is outside your restaurant or no longer exists.", 403);

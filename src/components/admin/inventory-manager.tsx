@@ -1,189 +1,67 @@
 "use client";
 
-import { CircleAlert, Package, Plus, TriangleAlert } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { AdminTable } from "@/components/admin/admin-table";
-import { InventoryMovements } from "@/components/admin/inventory-movements";
-import { FormError } from "@/components/admin/form-error";
-import { KpiTile } from "@/components/admin/kpi-tile";
-import { EmptyState } from "@/components/shared/empty-state";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAdminMutation, type AdminMutationSubmit } from "@/hooks/useAdminMutation";
-import { useAdminPolling } from "@/hooks/useAdminPolling";
+import { useState, useSyncExternalStore } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AdminInventoryItem } from "@/services/inventory-admin.service";
-import { inventoryMutationSchema } from "@/validations/inventory";
+import type { InventoryReport } from "@/services/inventory/reporting";
+import { LedgerPanel } from "./inventory/ledger";
+import { RecipesTab, type InventoryMappings } from "./inventory/recipes";
+import { ReorderTab } from "./inventory/reorder";
+import { paths, ResourceState, useInventoryResource } from "./inventory/shared";
+import { StockTab } from "./inventory/stock";
+import { CountAndWasteTab, PurchasesTab } from "./inventory/transactions";
 
-const inventoryPath = "/api/admin/inventory";
-const statusStyles = {
-  OK: { label: "OK", tone: "success" },
-  LOW: { label: "Low", tone: "warning" },
-  OUT: { label: "Out", tone: "danger" },
-} as const;
+const tabs = [
+  ["stock", "Stock"], ["recipes", "Recipes"], ["purchases", "Purchases"], ["count-and-waste", "Count and waste"],
+  ["movements", "Movements"], ["reorder", "Reorder list"],
+] as const;
 
-type EditorProps = { pending: boolean; submit: AdminMutationSubmit };
-
-function FormButtons({ pending, label }: { pending: boolean; label: string }) {
-  return (
-    <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-      <DialogClose asChild><Button type="button" variant="outline" disabled={pending}>Cancel</Button></DialogClose>
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : label}</Button>
-    </div>
-  );
+function subscribe(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
 }
 
-function InventoryItemEditor({ item, pending, submit }: EditorProps & { item?: AdminInventoryItem }) {
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const id = useId();
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const form = new FormData(event.currentTarget);
-    const details = { name: form.get("name"), unit: form.get("unit"), lowStockThreshold: form.get("threshold") };
-    if (await submit(item
-      ? { action: "update", id: item.id, item: details }
-      : { action: "create", item: { ...details, quantity: form.get("quantity") } }, setError)) setOpen(false);
+function navigate(tab: string, params?: Record<string, string>) {
+  const query = params ? `?${new URLSearchParams(params)}` : "";
+  window.location.hash = `${tab}${query}`;
+}
+
+export function InventoryManager() {
+  const [tabName, search = ""] = useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "stock").split("?");
+  const tab = tabs.find(([key]) => key === tabName)?.[0] ?? "stock";
+  const query = new URLSearchParams(search);
+  const ingredient = query.get("ingredient") ?? "";
+  const [revision, setRevision] = useState(0);
+  const stock = useInventoryResource<AdminInventoryItem[]>(paths.stock);
+  const report = useInventoryResource<InventoryReport>(tab === "stock" || tab === "recipes" || tab === "reorder" ? paths.report : null);
+  const mappings = useInventoryResource<InventoryMappings>(tab === "recipes" ? paths.mappings : null);
+
+  function refresh() {
+    stock.refresh();
+    report.refresh();
+    mappings.refresh();
+    setRevision((value) => value + 1);
   }
 
-  return (
-    <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
-      <DialogTrigger asChild>
-        <Button type="button" disabled={pending} variant={item ? "outline" : "default"} className={item ? "h-9" : undefined}
-          aria-label={item ? `Edit ingredient ${item.name}` : undefined}>
-          {!item && <Plus className="size-4" aria-hidden="true" />}{item ? "Edit" : "Add ingredient"}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <div className="space-y-1 pr-8">
-          <DialogTitle className="text-lg font-semibold">{item ? "Edit ingredient" : "Add ingredient"}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">Stock is flagged when it reaches its low-stock threshold.</DialogDescription>
-        </div>
-        <form className="space-y-4" onSubmit={save}>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-name`}>Name</Label>
-            <Input id={`${id}-name`} name="name" required maxLength={120} defaultValue={item?.name} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-unit`}>Unit</Label>
-            <Input id={`${id}-unit`} name="unit" required maxLength={32} defaultValue={item?.unit} placeholder="kg, L, or each" />
-          </div>
-          {!item && <div className="grid gap-2">
-            <Label htmlFor={`${id}-quantity`}>Opening quantity</Label>
-            <Input id={`${id}-quantity`} name="quantity" inputMode="decimal" required defaultValue="0" />
-          </div>}
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-threshold`}>Low-stock threshold</Label>
-            <Input id={`${id}-threshold`} name="threshold" inputMode="decimal" required defaultValue={item?.lowStockThreshold ?? "0"} />
-          </div>
-          <FormError message={error} />
-          <FormButtons pending={pending} label="Save ingredient" />
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function StockChangeDialog({ item, action, pending, submit }: EditorProps & {
-  item: AdminInventoryItem;
-  action: "restock" | "adjust";
-}) {
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const id = useId();
-  const restock = action === "restock";
-  const label = restock ? "Restock" : "Adjust";
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    const form = new FormData(event.currentTarget);
-    const payload = { id: item.id, quantity: form.get("quantity") };
-    if (await submit(restock
-      ? { action: "restock", ...payload }
-      : { action: "adjust", ...payload, reason: form.get("reason") }, setError)) setOpen(false);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-9" disabled={pending}
-        aria-label={`${label} ${item.name}`}>{label}</Button></DialogTrigger>
-      <DialogContent>
-        <div className="space-y-1 pr-8">
-          <DialogTitle className="break-words text-lg font-semibold">{label} {item.name}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">Current stock is {item.quantity} {item.unit}.</DialogDescription>
-        </div>
-        <form className="space-y-4" onSubmit={save}>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-quantity`}>{restock ? "Quantity to add" : "Quantity change"} ({item.unit})</Label>
-            <Input id={`${id}-quantity`} name="quantity" inputMode={restock ? "decimal" : undefined} required
-              placeholder={restock ? undefined : "Use − for a decrease, e.g. -0.500"} />
-          </div>
-          {!restock && <div className="grid gap-2">
-            <Label htmlFor={`${id}-reason`}>Reason</Label>
-            <textarea id={`${id}-reason`} name="reason" required maxLength={500} rows={3}
-              className="w-full rounded-control border border-control-border bg-card px-3 py-2 text-sm" />
-          </div>}
-          <FormError message={error} />
-          <FormButtons pending={pending} label={restock ? "Add stock" : "Save adjustment"} />
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function InventoryManager({ initialItems }: { initialItems: AdminInventoryItem[] }) {
-  const { data: items, failed, refresh } = useAdminPolling(inventoryPath, initialItems);
-  const editor = useAdminMutation(inventoryPath, inventoryMutationSchema, { onSuccess: refresh });
-  const out = items.filter(({ status }) => status === "OUT").length;
-  const low = items.filter(({ status }) => status === "LOW").length;
-
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <KpiTile label="Ingredients" value={items.length} icon={Package} />
-        <KpiTile label="Low stock" value={low} icon={TriangleAlert} featured={low > 0} />
-        <KpiTile label="Out of stock" value={out} icon={CircleAlert} />
-      </div>
-      <Card className="min-w-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
-          <h2 className="text-panel">Ingredient stock</h2>
-          <InventoryItemEditor {...editor} />
-          {failed && <p className="w-full text-sm text-destructive" role="status">Could not refresh inventory. Retrying automatically.</p>}
-        </div>
-        {items.length ? (
-            <AdminTable aria-label="Ingredient stock" stacked>
-              <TableHeader><TableRow>
-                <TableHead>Ingredient</TableHead><TableHead>Current quantity</TableHead>
-                <TableHead>Low-stock threshold</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {items.map((item) => <TableRow key={item.id}>
-                  <TableCell className="min-w-32 wrap-break-word font-semibold">{item.name}</TableCell>
-                  <TableCell className="tabular-nums"><span className="text-muted-foreground md:hidden">In stock </span>{item.quantity} {item.unit}</TableCell>
-                  <TableCell className="tabular-nums"><span className="text-muted-foreground md:hidden">Threshold </span>{item.lowStockThreshold}</TableCell>
-                  <TableCell><StatusBadge {...statusStyles[item.status]} /></TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-2 md:justify-end">
-                      <StockChangeDialog item={item} action="restock" {...editor} />
-                      <StockChangeDialog item={item} action="adjust" {...editor} />
-                      <InventoryMovements item={item} />
-                      <InventoryItemEditor item={item} {...editor} />
-                      <ConfirmDelete title={`Delete ingredient ${item.name}?`} description="This removes the ingredient and its stock movement history."
-                        pending={editor.pending} onConfirm={() => editor.submit({ action: "delete", id: item.id })} />
-                    </div>
-                  </TableCell>
-                </TableRow>)}
-              </TableBody>
-            </AdminTable>
-        ) : <div className="p-4"><EmptyState title="No ingredients yet" description="Add an ingredient to track its stock and use it in recipes." /></div>}
-      </Card>
-    </div>
-  );
+  const stockOrError = stock.data ? null : <ResourceState error={stock.error} refresh={stock.refresh} label="ingredients" />;
+  const reportOrError = report.data ? null : <ResourceState error={report.error} refresh={report.refresh} label="inventory report" />;
+  return <Tabs value={tab} onValueChange={(value) => navigate(value)} activationMode="manual" className="min-w-0">
+    <TabsList aria-label="Inventory views" className="print:hidden">
+      {tabs.map(([key, label]) => <TabsTrigger key={key} value={key}>{label}</TabsTrigger>)}
+    </TabsList>
+    <TabsContent value="stock">{stock.data && report.data ?
+      <StockTab items={stock.data} report={report.data} status={query.get("status") ?? "all"} navigate={navigate} refresh={refresh} /> :
+      stockOrError ?? reportOrError}</TabsContent>
+    <TabsContent value="recipes">{stock.data && report.data && mappings.data ?
+      <RecipesTab items={stock.data} report={report.data} mappings={mappings.data} dishId={query.get("dish") ?? undefined} navigate={navigate} refresh={refresh} /> :
+      stockOrError ?? reportOrError ?? <ResourceState error={mappings.error} refresh={mappings.refresh} label="recipes" />}</TabsContent>
+    <TabsContent value="purchases">{stock.data ?
+      <PurchasesTab key={ingredient} items={stock.data} initialIngredient={ingredient} refresh={refresh} revision={revision} /> : stockOrError}</TabsContent>
+    <TabsContent value="count-and-waste">{stock.data ?
+      <CountAndWasteTab items={stock.data} refresh={refresh} revision={revision} /> : stockOrError}</TabsContent>
+    <TabsContent value="movements">{stock.data ?
+      <LedgerPanel key={ingredient} kind="all" items={stock.data} initialIngredient={ingredient} revision={revision} /> : stockOrError}</TabsContent>
+    <TabsContent value="reorder">{stock.data && report.data ?
+      <ReorderTab items={stock.data} report={report.data} /> : stockOrError ?? reportOrError}</TabsContent>
+  </Tabs>;
 }

@@ -47,7 +47,7 @@ export default async function DashboardPage() {
           </Button>
         </SectionCard>
 
-        {awaitingPayment.length || summary.lowStock.length ? (
+        {awaitingPayment.length || summary.lowStock.length || summary.needsStockCount.length ? (
           <SectionCard title="Needs attention" icon={TriangleAlert} className="border-warning/35 bg-warning-subtle">
             <ul className="divide-y divide-border">
               {awaitingPayment.length > 0 && <li><Link href="/admin/tables" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
@@ -55,9 +55,14 @@ export default async function DashboardPage() {
                 <span className="min-w-0 flex-1"><span className="block font-semibold">Tables awaiting payment</span><span className="wrap-break-word text-xs text-muted-foreground">{nameList}</span></span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
               </Link></li>}
-              {summary.lowStock.length > 0 && <li><Link href="/admin/inventory" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
+              {summary.lowStock.length > 0 && <li><Link href="/admin/inventory#stock?status=attention" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
                 <Package aria-hidden="true" className="size-4 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1"><span className="block font-semibold">Low-stock ingredients</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.lowStock.join(", ")}</span></span>
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
+              </Link></li>}
+              {summary.needsStockCount.length > 0 && <li><Link href="/admin/inventory#count-and-waste" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
+                <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                <span className="min-w-0 flex-1"><span className="block font-semibold">Ingredients that need a count</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.needsStockCount.join(", ")}</span></span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
               </Link></li>}
             </ul>

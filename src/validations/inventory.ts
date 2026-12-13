@@ -50,15 +50,14 @@ const receiptLine = itemLine.extend({ totalCost: amount.optional(), unitCost: am
   .refine(({ totalCost, unitCost }) => (totalCost === undefined) !== (unitCost === undefined), "Enter one cost per line.");
 const countLine = z.object({ id, quantity: measured.refine(({ quantity }) => quantity >= 0, "Count cannot be negative."), note: note.optional() });
 const uniqueLines = (lines: { id: string }[]) => new Set(lines.map((line) => line.id)).size === lines.length;
+export const wastageReasons = ["Spoilage", "Expired", "Spilled or dropped", "Wrong order", "Staff meal", "Quality issue", "Other"] as const;
 export const inventoryOperationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("purchase"), supplier: z.string().trim().min(1).max(120),
     invoiceNumber: z.string().trim().min(1).max(120), invoiceDate: z.iso.date(),
     lines: z.array(receiptLine).min(1).max(100).refine(uniqueLines, "List each ingredient once.") }),
   z.object({ action: z.literal("count"), lines: z.array(countLine).min(1).max(100).refine(uniqueLines, "List each ingredient once.") }),
   z.object({ action: z.literal("adjustment"), id, quantity: measured.refine(({ quantity }) => quantity !== 0), reason: note }),
-  z.object({ action: z.literal("wastage"), ...itemLine.shape, reason: z.enum([
-    "Spoilage", "Expired", "Spilled or dropped", "Wrong order", "Staff meal", "Quality issue", "Other",
-  ]), note: note.optional() }),
+  z.object({ action: z.literal("wastage"), ...itemLine.shape, reason: z.enum(wastageReasons), note: note.optional() }),
 ]);
 export type InventoryOperation = z.infer<typeof inventoryOperationSchema>;
 

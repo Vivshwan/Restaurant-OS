@@ -4,7 +4,7 @@ import { roundQuantity, zero } from "./units";
 export type Consumption = Map<string, Prisma.Decimal>;
 const dishSelect = {
   id: true, name: true, price: true, costPrice: true, stockUnavailable: true,
-  variants: { select: { id: true, portionFactor: true, price: true, stockUnavailable: true, isDefault: true } },
+  variants: { select: { id: true, name: true, costPrice: true, portionFactor: true, price: true, stockUnavailable: true, isDefault: true } },
   recipes: { select: { inventoryItemId: true, quantityRequired: true, inventoryItem: { select: { restaurantId: true } } } },
   components: { select: { componentMenuItemId: true, componentVariantId: true, quantity: true } },
 } satisfies Prisma.MenuItemSelect;

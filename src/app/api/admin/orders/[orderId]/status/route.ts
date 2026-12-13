@@ -4,9 +4,9 @@ import { updateAdminOrderStatus } from "@/services/order-admin.service";
 import { orderStatusUpdateSchema } from "@/validations/order-admin";
 
 export function PATCH(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
-  return handleAdminMutation(request, orderStatusUpdateSchema, async (restaurantId, { status, stockAction }) => {
+  return handleAdminMutation(request, orderStatusUpdateSchema, async (restaurantId, { status, stockAction }, actor) => {
     const { orderId } = await params;
-    return updateAdminOrderStatus(restaurantId, orderId, status, stockAction);
+    return updateAdminOrderStatus(restaurantId, orderId, status, stockAction, actor.userId);
   }, describeStatusFailure);
 }
 

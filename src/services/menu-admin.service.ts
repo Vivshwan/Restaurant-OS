@@ -4,11 +4,12 @@ import { AdminMutationError, isPrismaError } from "@/lib/admin-mutation";
 import { dishImageSrc } from "@/lib/dish-image";
 import { prisma } from "@/lib/prisma";
 import { refreshInventoryAvailability } from "@/services/inventory/availability";
+import { loadInventoryCatalog, resolveDish } from "@/services/inventory/consumption";
 import { lockRestaurantStock } from "@/services/inventory/order-stock";
 import type { MenuMutation } from "@/validations/menu";
 
 export async function getAdminMenu(restaurantId: string) {
-  const categories = await prisma.category.findMany({
+  const [categories, inventoryCatalog] = await Promise.all([prisma.category.findMany({
     where: { restaurantId },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
     select: {
@@ -30,7 +31,7 @@ export async function getAdminMenu(restaurantId: string) {
         },
       },
     },
-  });
+  }), loadInventoryCatalog(prisma, restaurantId)]);
 
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
@@ -39,6 +40,7 @@ export async function getAdminMenu(restaurantId: string) {
       ...item, price: item.price.toFixed(2), costPrice: item.costPrice?.toFixed(2) ?? null,
       imageUrl: dishImageSrc({ id: item.id, imageUrl, updatedAt }),
       hasOrderHistory: orderItems.length > 0,
+      isRecipeTracked: inventoryCatalog.dishes.has(item.id) && resolveDish(inventoryCatalog, item.id).size > 0,
       groupIds: modifierGroups.map(({ groupId }) => groupId),
       variants: variants.map((variant) => ({
         ...variant, price: variant.price.toFixed(2), costPrice: variant.costPrice?.toFixed(2) ?? null,

@@ -16,18 +16,35 @@ async function costing(db: Prisma.TransactionClient, restaurantId: string) {
   const costs = new Map(ingredients.map(({ id, unitCost }) => [id, unitCost]));
   const summarize = (consumption: Consumption, price: Prisma.Decimal) => {
     const cost = costPerPortion(consumption, costs);
+    let limitingIngredientId: string | null = null;
+    let lowest: Prisma.Decimal | null = null;
+    for (const [id, amount] of consumption) {
+      if (!amount.gt(0)) continue;
+      const portions = Prisma.Decimal.max(zero, balances.get(id) ?? zero).div(amount);
+      if (lowest === null || portions.lt(lowest)) {
+        lowest = portions;
+        limitingIngredientId = id;
+      }
+    }
     return {
       ...canMake(consumption, balances), costPerPortion: cost.toString(),
+      projectedCostPrice: cost.toFixed(2, Prisma.Decimal.ROUND_HALF_UP),
+      price: price.toFixed(2), limitingIngredientId,
+      quantities: [...consumption].map(([inventoryItemId, quantity]) => ({ inventoryItemId, quantity: quantity.toString() })),
       margin: price.minus(cost).toFixed(2),
       marginPercent: price.gt(0) ? price.minus(cost).div(price).times(100).toFixed(2) : null,
+      marginNegative: price.lt(cost),
+      marginBelowTarget: price.gt(0) && price.minus(cost).lt(price.times("0.25")),
     };
   };
   const dishes = [...catalog.dishes.values()].map((dish) => {
     // The menu item's price mirrors its default variant in the existing catalog.
     const defaultSize = dish.variants.find(({ isDefault }) => isDefault);
-    return { id: dish.id, name: dish.name, ...summarize(resolveDish(catalog, dish.id, defaultSize?.id), dish.price),
+    return { id: dish.id, name: dish.name, currentCostPrice: dish.costPrice?.toFixed(2) ?? null,
+      ...summarize(resolveDish(catalog, dish.id, defaultSize?.id), dish.price),
       variants: dish.variants.map((variant) => ({
-        id: variant.id, ...summarize(resolveDish(catalog, dish.id, variant.id), variant.price),
+        id: variant.id, name: variant.name, currentCostPrice: variant.costPrice?.toFixed(2) ?? null,
+        ...summarize(resolveDish(catalog, dish.id, variant.id), variant.price),
       })) };
   });
   const options = [...catalog.options.keys()].map((id) => ({ id, ...canMake(resolveOption(catalog, id), balances) }));
@@ -77,5 +94,9 @@ export async function getInventoryReport(restaurantId: string, now = new Date())
       estimatedDaysLeft: dataDays >= 7 && average.gt(0) ? Prisma.Decimal.max(zero, item.quantity).div(average).toFixed(1) : null };
   });
   return { ...await costing(prisma, restaurantId), usage: statistics,
+    unavailableDishes: await prisma.menuItem.count({ where: { restaurantId, isArchived: false,
+      category: { isArchived: false }, stockUnavailable: true } }),
     reorder: [...reorder].map(([supplier, ingredients]) => ({ supplier, ingredients })) };
 }
+
+export type InventoryReport = Awaited<ReturnType<typeof getInventoryReport>>;

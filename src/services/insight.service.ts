@@ -90,7 +90,7 @@ export async function computeFacts(
       reasons.push("LOW_MARGIN");
       claims.push(`had an estimated margin of ${round(margin)}%`);
     }
-    if (!isAvailable) {
+    if (item.current.stockUnavailable) {
       reasons.push("OUT_OF_STOCK_OFTEN");
       claims.push("is currently unavailable");
     }

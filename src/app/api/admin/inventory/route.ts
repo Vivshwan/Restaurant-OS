@@ -5,14 +5,15 @@ import { getAdminInventory, updateAdminInventory } from "@/services/inventory-ad
 import { inventoryMutationSchema } from "@/validations/inventory";
 
 export function POST(request: Request) {
-  return handleAdminMutation(request, inventoryMutationSchema, updateAdminInventory);
+  return handleAdminMutation(request, inventoryMutationSchema, (restaurantId, input, actor) =>
+    updateAdminInventory(restaurantId, input, actor.userId));
 }
 
 export async function GET() {
   const restaurant = await getAdminRestaurant();
   if (!restaurant) return error("You do not have access to manage this restaurant.", 403);
 
-  const response = success(await getAdminInventory(restaurant.id));
+  const response = success(await getAdminInventory(restaurant.id, true));
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

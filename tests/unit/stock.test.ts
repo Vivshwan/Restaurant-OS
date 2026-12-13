@@ -18,7 +18,7 @@ const recipe = (inventoryItemId: string, quantity: number) => ({
 const pizza: Dish = {
   id: "pizza", name: "Margherita Pizza", price, costPrice: null, stockUnavailable: false,
   variants: [["regular", 1], ["medium", 1.8], ["large", 2.6]].map(([id, factor]) => ({
-    id: String(id), portionFactor: decimal(factor), price, stockUnavailable: false, isDefault: id === "regular",
+    id: String(id), name: String(id), costPrice: null, portionFactor: decimal(factor), price, stockUnavailable: false, isDefault: id === "regular",
   })),
   recipes: [recipe("dough", 150), recipe("sauce", 50), recipe("mozzarella", 100), recipe("basil", 3), recipe("oil", 5)],
   components: [],

@@ -30,7 +30,7 @@ async function applyBalanceChanges(db: Prisma.TransactionClient, restaurantId: s
 }
 
 // The caller holds the table and restaurant locks and commits the order, claim and ledger together.
-export async function deductOrderStock(db: Prisma.TransactionClient, restaurantId: string, orderId: string, itemIds?: string[]) {
+export async function deductOrderStock(db: Prisma.TransactionClient, restaurantId: string, orderId: string, itemIds?: string[], createdById?: string) {
   const lines = await db.orderItem.findMany({
     where: { orderId, order: { restaurantId }, menuItem: { restaurantId }, id: itemIds ? { in: itemIds } : undefined },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -87,7 +87,7 @@ export async function deductOrderStock(db: Prisma.TransactionClient, restaurantI
         needsStockCount: !!previous?.needsStockCount || shortfall.gt(0) });
       stock.quantity = balance;
       movements.push({ inventoryItemId: id, inventoryOrderItemId: line.id, type: "ORDER_DEDUCTION",
-        quantityChange: used.negated(), balanceAfter: balance, unitCost: stock.unitCost, shortfall });
+        quantityChange: used.negated(), balanceAfter: balance, unitCost: stock.unitCost, shortfall, createdById });
     }
   }
   await applyBalanceChanges(db, restaurantId, [...changes.values()]);
@@ -97,7 +97,7 @@ export async function deductOrderStock(db: Prisma.TransactionClient, restaurantI
   await refreshInventoryAvailability(db, restaurantId, { ingredientIds: [...changes.keys()] }, catalog);
 }
 
-export async function cancelOrderStock(db: Prisma.TransactionClient, restaurantId: string, orderId: string, action: StockAction) {
+export async function cancelOrderStock(db: Prisma.TransactionClient, restaurantId: string, orderId: string, action: StockAction, createdById?: string) {
   const orderItem = { orderId, order: { restaurantId } };
   const original = await db.stockMovement.findMany({
     where: { type: "ORDER_DEDUCTION", quantityChange: action === "RESTORE" ? { lt: 0 } : undefined, inventoryItem: { restaurantId },
@@ -126,7 +126,7 @@ export async function cancelOrderStock(db: Prisma.TransactionClient, restaurantI
     rows.push({ inventoryItemId: id, inventoryOrderItemId: movement.inventoryOrderItemId ?? movement.orderItemId,
       type: action === "RESTORE" ? "CANCEL_RESTORE" : "WASTAGE",
       quantityChange: restored, balanceAfter, unitCost: movement.unitCost ?? stock.unitCost,
-      reason: action === "WASTE" ? "Cancelled after preparation" : "Cancelled order restored" });
+      reason: action === "WASTE" ? "Cancelled after preparation" : "Cancelled order restored", createdById });
   }
   await applyBalanceChanges(db, restaurantId, [...changes.values()]);
   for (let index = 0; index < rows.length; index += 100) {

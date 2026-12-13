@@ -133,7 +133,8 @@ const priorStatuses = {
   CANCELLED: [...activeOrderStatuses],
 };
 
-export async function updateAdminOrderStatus(restaurantId: string, orderId: string, status: keyof typeof priorStatuses, stockAction?: StockAction) {
+export async function updateAdminOrderStatus(restaurantId: string, orderId: string, status: keyof typeof priorStatuses,
+  stockAction?: StockAction, createdById?: string) {
   await prisma.$transaction(async (db) => {
     const tableId = await lockOrderTable(db, restaurantId, orderId);
     if (status === OrderStatus.CANCELLED) {
@@ -146,7 +147,7 @@ export async function updateAdminOrderStatus(restaurantId: string, orderId: stri
           throw new AdminMutationError("Choose whether to restore stock or record wastage.", 400);
         }
         await lockRestaurantStock(db, restaurantId);
-        await cancelOrderStock(db, restaurantId, orderId, stockAction ?? "RESTORE");
+        await cancelOrderStock(db, restaurantId, orderId, stockAction ?? "RESTORE", createdById);
       }
     }
     const updated = await db.order.updateMany({
@@ -156,7 +157,7 @@ export async function updateAdminOrderStatus(restaurantId: string, orderId: stri
     if (!updated.count) throw new AdminMutationError("This order can no longer make that status change.", 409);
     if (status === OrderStatus.PREPARING) {
       await lockRestaurantStock(db, restaurantId);
-      await deductOrderStock(db, restaurantId, orderId);
+      await deductOrderStock(db, restaurantId, orderId, undefined, createdById);
     }
     if (status === OrderStatus.CANCELLED) await releaseTableIfIdle(db, restaurantId, tableId);
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 20000 });
@@ -326,7 +327,8 @@ export async function getAdminDashboardSummary(restaurantId: string) {
     date: now.toISOString(), orders, previousOrders, revenue: revenue.toNumber(), previousRevenue: sumRevenue(priorSales).toNumber(),
     paidOrdersToday, averageTicket: paidOrdersToday ? revenue.div(paidOrdersToday).toDecimalPlaces(2).toNumber() : null,
     activeOrders, tables, hourlyRevenue, hasSales: todaySales.length > 0,
-    lowStock: inventory.filter(({ status, needsStockCount, isActive }) => isActive && (status !== "OK" || needsStockCount)).map(({ name }) => name),
+    lowStock: inventory.filter(({ status, isActive }) => isActive && status !== "OK").map(({ name }) => name),
+    needsStockCount: inventory.filter(({ needsStockCount, isActive }) => isActive && needsStockCount).map(({ name }) => name),
     averageRating: feedback._avg.rating, reviewCount: feedback._count.rating,
     recent: recent.map((order) => ({
       id: order.id, status: order.status, tableNumber: order.table.number, createdAt: order.createdAt.toISOString(),
