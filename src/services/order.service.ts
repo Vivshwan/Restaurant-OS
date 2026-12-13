@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { OrderStatus, Prisma, TableStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
+import { deductOrderStock, lockRestaurantStock } from "@/services/inventory/order-stock";
 import { OrderError, priceOrderItems } from "@/services/order-pricing.service";
 import { billLinesSchema, MAX_ITEM_QUANTITY, MAX_ORDER_ITEMS, type OrderInput } from "@/validations/order";
 
@@ -11,7 +11,7 @@ const activeStatuses = [OrderStatus.PLACED, OrderStatus.PREPARING, OrderStatus.S
 
 const mergeFields = {
   menuItemId: true, quantity: true, unitPrice: true, note: true, itemName: true,
-  variantId: true, variantName: true, selectedOptions: true, portionFactor: true,
+  variantId: true, variantName: true, selectedOptions: true, portionFactor: true, inventorySnapshot: true,
 } satisfies Prisma.OrderItemSelect;
 
 function lineKey(line: Prisma.OrderItemGetPayload<{ select: typeof mergeFields }>) {
@@ -26,6 +26,8 @@ function lineKey(line: Prisma.OrderItemGetPayload<{ select: typeof mergeFields }
   return JSON.stringify([
     line.menuItemId, line.variantId, snapshots, line.note, line.unitPrice,
     line.itemName, line.variantName, line.portionFactor,
+    line.inventorySnapshot && typeof line.inventorySnapshot === "object"
+      ? Object.entries(line.inventorySnapshot).sort(([a], [b]) => a.localeCompare(b)) : null,
   ]);
 }
 
@@ -56,7 +58,7 @@ export async function placeOrder(input: OrderInput, { id: userId, verifiedPhone 
         items: {
           take: MAX_ORDER_ITEMS + 1,
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { ...mergeFields, id: true, stockDeducted: true },
+          select: { ...mergeFields, id: true, stockDeducted: true, stockDeductedQuantity: true },
         },
         payments: { where: { provider: "razorpay" }, select: { id: true }, take: 1 },
       },
@@ -69,8 +71,8 @@ export async function placeOrder(input: OrderInput, { id: userId, verifiedPhone 
     const existingItems = activeOrder?.items ?? [];
     const mergeable = new Map<string, { quantity: number; id?: string }>();
     for (const item of existingItems) {
-      // A deducted line already has its stock movements recorded.
-      if (item.stockDeducted) continue;
+      // Older deducted lines have no snapshot or reliable numeric claim.
+      if (item.stockDeducted && item.stockDeductedQuantity === 0) continue;
       const key = lineKey(item);
       if (!mergeable.has(key)) mergeable.set(key, item);
     }

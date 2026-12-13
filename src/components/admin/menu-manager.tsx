@@ -146,7 +146,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                         </TableCell>
                         <TableCell className="xl:min-w-44">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Switch aria-label={item.name + " availability"} checked={item.isAvailable || item.stockUnavailable} disabled={editor.pending}
+                            <Switch aria-label={item.name + " availability"} checked={item.isAvailable} disabled={editor.pending}
                               className="h-9 before:inset-y-1.5 data-[state=checked]:before:bg-success"
                               onCheckedChange={(isAvailable) => void editor.submit({ action: "setAvailability", id: item.id, isAvailable })} />
                             <StatusBadge label={item.stockUnavailable ? "Out of stock" : item.isAvailable ? "Available" : "Unavailable"}

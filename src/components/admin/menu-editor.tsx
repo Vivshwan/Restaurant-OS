@@ -266,7 +266,7 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
               <Label htmlFor={`${id}-veg`}>Vegetarian</Label>
             </div>
             <div className="flex items-center gap-2">
-              <Switch id={`${id}-available`} name="isAvailable" defaultChecked={item ? item.isAvailable || item.stockUnavailable : true} />
+              <Switch id={`${id}-available`} name="isAvailable" defaultChecked={item?.isAvailable ?? true} />
               <Label htmlFor={`${id}-available`}>Available</Label>
             </div>
           </div>

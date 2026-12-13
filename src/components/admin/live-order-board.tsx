@@ -64,6 +64,7 @@ const placedTime = new Intl.DateTimeFormat("en-IN", {
 function OrderCard({ order, now, refresh, isNew, printKot }: {
   order: ActiveAdminOrder; now: number | null; refresh: () => void; isNew: boolean; printKot?: ReactNode;
 }) {
+  const [stockAction, setStockAction] = useState<"RESTORE" | "WASTE">();
   const { pending, submit } = useAdminMutation(
     `/api/admin/orders/${encodeURIComponent(order.id)}/status`,
     orderStatusUpdateSchema,
@@ -122,7 +123,19 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
         {served && <OrderReceiptActions orderId={order.id} compact />}
         {order.status !== "COMPLETED" && <ConfirmAdminAction label="Cancel" title={`Cancel the order for table ${order.tableNumber}?`}
           description="This removes the order from the live board."
-          confirmLabel="Cancel order" pending={pending} destructive onConfirm={() => submit({ status: "CANCELLED" })} />}
+          confirmLabel="Cancel order" pending={pending} destructive confirmDisabled={order.stockWasDeducted && served && !stockAction}
+          onConfirm={() => submit({ status: "CANCELLED", stockAction: order.stockWasDeducted ? stockAction : undefined })}>
+          {order.stockWasDeducted && <label className="grid gap-1 text-sm">
+            Stock action
+            <select className="rounded-md border bg-background p-2" disabled={pending}
+              value={stockAction ?? (served ? "" : "RESTORE")}
+              onChange={(event) => setStockAction(event.target.value === "RESTORE" || event.target.value === "WASTE" ? event.target.value : undefined)}>
+              <option value="" disabled>Choose an action</option>
+              <option value="RESTORE">Return ingredients to stock</option>
+              <option value="WASTE">Record as wastage</option>
+            </select>
+          </label>}
+        </ConfirmAdminAction>}
         <AdminFeatureSlots slots={{ printKot }} />
       </div>
     </Card>

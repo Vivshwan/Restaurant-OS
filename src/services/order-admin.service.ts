@@ -7,7 +7,7 @@ import { maskReceiptPhone } from "@/lib/receipt-format";
 import { prisma } from "@/lib/prisma";
 import { reportTimeZone } from "@/lib/report-period";
 import { getAdminInventory } from "@/services/inventory-admin.service";
-import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
+import { cancelOrderStock, deductOrderStock, lockRestaurantStock, type StockAction } from "@/services/inventory/order-stock";
 import { utcTimestamp } from "@/services/report.service";
 import type { OrderHistoryFilters } from "@/validations/order-admin";
 
@@ -46,7 +46,8 @@ export type ActiveAdminOrder = Awaited<ReturnType<typeof getActiveAdminOrders>>[
 function queueOrderSelect(restaurantId: string) {
   return {
     ...orderSummary,
-    items: { ...orderItems, where: { menuItem: { restaurantId } } },
+    items: { ...orderItems, where: { menuItem: { restaurantId } },
+      select: { ...orderItems.select, stockDeducted: true, stockDeductedQuantity: true } },
     payments: {
       where: { status: PaymentStatus.PAID }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       take: 1, select: { provider: true, amount: true },
@@ -58,6 +59,7 @@ function serializeQueueOrder(order: Prisma.OrderGetPayload<{ select: ReturnType<
   const payment = order.payments[0];
   return {
     ...serializeOrder(order),
+    stockWasDeducted: order.items.some((item) => item.stockDeductedQuantity > 0 || item.stockDeducted),
     items: order.items.map((item) => ({
       ...displayOrderItem(item), size: item.variantName, options: orderOptionNames(item.selectedOptions),
     })),
@@ -131,9 +133,22 @@ const priorStatuses = {
   CANCELLED: [...activeOrderStatuses],
 };
 
-export async function updateAdminOrderStatus(restaurantId: string, orderId: string, status: keyof typeof priorStatuses) {
+export async function updateAdminOrderStatus(restaurantId: string, orderId: string, status: keyof typeof priorStatuses, stockAction?: StockAction) {
   await prisma.$transaction(async (db) => {
     const tableId = await lockOrderTable(db, restaurantId, orderId);
+    if (status === OrderStatus.CANCELLED) {
+      const order = await db.order.findUniqueOrThrow({ where: { id: orderId, restaurantId },
+        select: { status: true, _count: { select: { items: {
+          where: { OR: [{ stockDeductedQuantity: { gt: 0 } }, { stockDeducted: true }] },
+        } } } } });
+      if ((order.status === OrderStatus.PREPARING || order.status === OrderStatus.SERVED) && order._count.items) {
+        if (order.status === OrderStatus.SERVED && !stockAction) {
+          throw new AdminMutationError("Choose whether to restore stock or record wastage.", 400);
+        }
+        await lockRestaurantStock(db, restaurantId);
+        await cancelOrderStock(db, restaurantId, orderId, stockAction ?? "RESTORE");
+      }
+    }
     const updated = await db.order.updateMany({
       where: { id: orderId, restaurantId, status: { in: priorStatuses[status] } },
       data: { status },
@@ -311,7 +326,7 @@ export async function getAdminDashboardSummary(restaurantId: string) {
     date: now.toISOString(), orders, previousOrders, revenue: revenue.toNumber(), previousRevenue: sumRevenue(priorSales).toNumber(),
     paidOrdersToday, averageTicket: paidOrdersToday ? revenue.div(paidOrdersToday).toDecimalPlaces(2).toNumber() : null,
     activeOrders, tables, hourlyRevenue, hasSales: todaySales.length > 0,
-    lowStock: inventory.filter(({ status }) => status !== "OK").map(({ name }) => name),
+    lowStock: inventory.filter(({ status, needsStockCount, isActive }) => isActive && (status !== "OK" || needsStockCount)).map(({ name }) => name),
     averageRating: feedback._avg.rating, reviewCount: feedback._count.rating,
     recent: recent.map((order) => ({
       id: order.id, status: order.status, tableNumber: order.table.number, createdAt: order.createdAt.toISOString(),

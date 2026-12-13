@@ -2,12 +2,13 @@ import "server-only";
 import { Prisma, StockMovementType } from "@/generated/prisma/client";
 import { AdminMutationError, isPrismaError } from "@/lib/admin-mutation";
 import { prisma } from "@/lib/prisma";
-import { lockRestaurantStock, setInventoryQuantities } from "@/services/inventory-stock.service";
+import { refreshInventoryAvailability } from "@/services/inventory/availability";
+import { lockRestaurantStock } from "@/services/inventory/order-stock";
+import { maxQuantity } from "@/services/inventory/units";
 import type { InventoryMutation } from "@/validations/inventory";
 
 const latestFirst = [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.StockMovementOrderByWithRelationInput[];
 const movementPageSize = 25;
-const maxQuantity = new Prisma.Decimal("999999999.999");
 // The existing history screen only renders types used by the current stock workflow.
 const historyTypes = [StockMovementType.RESTOCK, StockMovementType.ORDER_DEDUCTION, StockMovementType.MANUAL_ADJUSTMENT] as const;
 type HistoryMovementType = typeof historyTypes[number];
@@ -18,7 +19,7 @@ function isHistoryType(type: StockMovementType): type is HistoryMovementType {
 
 export async function getInventoryOptions(restaurantId: string) {
   return prisma.inventoryItem.findMany({
-    where: { restaurantId },
+    where: { restaurantId, isActive: true },
     orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true, unit: true },
   });
@@ -30,12 +31,15 @@ export async function getAdminInventory(restaurantId: string) {
   const items = await prisma.inventoryItem.findMany({
     where: { restaurantId },
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    select: { id: true, name: true, unit: true, quantity: true, lowStockThreshold: true },
+    select: { id: true, name: true, unit: true, quantity: true, lowStockThreshold: true, isActive: true, needsStockCount: true,
+      category: true, unitCost: true, reorderQuantity: true, supplierName: true, notes: true, lastRestockedAt: true },
   });
-  return items.map(({ quantity, lowStockThreshold, ...item }) => ({
+  return items.map(({ quantity, lowStockThreshold, unitCost, reorderQuantity, lastRestockedAt, ...item }) => ({
     ...item,
     quantity: quantity.toFixed(3),
     lowStockThreshold: lowStockThreshold.toFixed(3),
+    unitCost: unitCost.toFixed(6), reorderQuantity: reorderQuantity?.toFixed(3) ?? null,
+    lastRestockedAt: lastRestockedAt?.toISOString() ?? null,
     status: quantity.lte(0) ? "OUT" as const : quantity.lte(lowStockThreshold) ? "LOW" as const : "OK" as const,
   }));
 }
@@ -46,19 +50,21 @@ export function countLowStock(restaurantId: string) {
   return prisma.inventoryItem.count({
     where: {
       restaurantId,
+      isActive: true,
       OR: [{ quantity: { lte: 0 } }, { quantity: { lte: prisma.inventoryItem.fields.lowStockThreshold } }],
     },
   });
 }
 
-export async function getStockMovements(restaurantId: string, itemId: string, before: string | null) {
+async function getMovementRows(restaurantId: string, itemId: string, before: string | null, legacyOnly: boolean) {
   const item = await prisma.inventoryItem.findUnique({
     where: { id: itemId, restaurantId },
     select: { id: true },
   });
   if (!item) return null;
 
-  const where = { inventoryItemId: itemId, inventoryItem: { restaurantId }, type: { in: [...historyTypes] } };
+  const where = { inventoryItemId: itemId, inventoryItem: { restaurantId },
+    type: legacyOnly ? { in: [...historyTypes] } : undefined };
   if (before) {
     const cursor = await prisma.stockMovement.findFirst({ where: { ...where, id: before }, select: { id: true } });
     if (!cursor) return null;
@@ -70,69 +76,98 @@ export async function getStockMovements(restaurantId: string, itemId: string, be
     skip: before ? 1 : 0,
     take: movementPageSize + 1,
     select: {
-      id: true, type: true, quantityChange: true, reason: true, orderItemId: true, createdAt: true,
+      id: true, type: true, quantityChange: true, reason: true, orderItemId: true, inventoryOrderItemId: true,
+      shortfall: true, balanceAfter: true, createdAt: true, unitCost: true, supplierName: true, invoiceNumber: true, invoiceDate: true,
     },
   });
   const page = rows.slice(0, movementPageSize);
   return {
-    movements: page.flatMap(({ type, quantityChange, createdAt, ...row }) => isHistoryType(type) ? [{
-      ...row, type, quantityChange: quantityChange.toFixed(3), createdAt: createdAt.toISOString(),
-    }] : []),
+    movements: page.map(({ quantityChange, createdAt, inventoryOrderItemId, shortfall, balanceAfter, unitCost, invoiceDate, ...row }) => ({
+      ...row, orderItemId: inventoryOrderItemId ?? row.orderItemId, quantityChange: quantityChange.toFixed(3),
+      shortfall: shortfall.toFixed(3), balanceAfter: balanceAfter?.toFixed(3) ?? null, createdAt: createdAt.toISOString(),
+      unitCost: unitCost?.toFixed(6) ?? null, invoiceDate: invoiceDate?.toISOString().slice(0, 10) ?? null,
+    })),
     nextCursor: rows.length > movementPageSize ? page.at(-1)?.id ?? null : null,
   };
+}
+
+export async function getStockMovements(restaurantId: string, itemId: string, before: string | null) {
+  const page = await getMovementRows(restaurantId, itemId, before, true);
+  return page && { ...page, movements: page.movements.flatMap(({ type, ...movement }) =>
+    isHistoryType(type) ? [{ ...movement, type }] : []) };
+}
+
+export function getFullStockMovements(restaurantId: string, itemId: string, before: string | null) {
+  return getMovementRows(restaurantId, itemId, before, false);
 }
 
 export type StockMovementPage = NonNullable<Awaited<ReturnType<typeof getStockMovements>>>;
 
 export async function updateAdminInventory(restaurantId: string, input: InventoryMutation) {
-  if (input.action === "update") {
-    await prisma.inventoryItem.update({ where: { id: input.id, restaurantId }, data: input.item });
-    return "Inventory item updated.";
-  }
   try {
     return await prisma.$transaction(async (db) => {
       await lockRestaurantStock(db, restaurantId);
       if (input.action === "create") {
-        const { id, quantity } = await db.inventoryItem.create({
-          data: { restaurantId, ...input.item },
-          select: { id: true, quantity: true },
+        const { id, quantity, unitCost } = await db.inventoryItem.create({
+          data: { restaurantId, ...input.item, lastRestockedAt: Number(input.item.quantity) > 0 ? new Date() : null },
+          select: { id: true, quantity: true, unitCost: true },
         });
         if (quantity.gt(0)) {
           await db.stockMovement.create({
-            data: { inventoryItemId: id, type: StockMovementType.MANUAL_ADJUSTMENT, quantityChange: quantity, reason: "Opening balance" },
+            data: { inventoryItemId: id, type: "RESTOCK", quantityChange: quantity,
+              reason: "Opening stock", balanceAfter: quantity, unitCost },
           });
         }
         return "Inventory item added.";
       }
       const where = { id: input.id, restaurantId };
+      const item = await db.inventoryItem.findUnique({ where, select: { id: true, quantity: true, unit: true, unitCost: true } });
+      if (!item) throw new AdminMutationError("Inventory item not found in your restaurant.", 404);
+      if (input.action === "update") {
+        if (item.unit !== input.item.unit) throw new AdminMutationError("The base unit of an existing ingredient cannot be changed.", 409);
+        await db.inventoryItem.update({ where, data: input.item });
+        return "Inventory item updated.";
+      }
+      if (input.action === "archive" || input.action === "restore") {
+        await db.inventoryItem.update({ where, data: { isActive: input.action === "restore" } });
+        return input.action === "archive" ? "Ingredient archived." : "Ingredient restored.";
+      }
       if (input.action === "delete") {
-        const result = await db.inventoryItem.deleteMany({ where: { ...where, recipes: { none: {} } } });
+        const [pending] = await db.$queryRaw<{ found: boolean }[]>`
+          SELECT EXISTS (
+            SELECT 1 FROM "OrderItem" oi JOIN "Order" o ON o.id = oi."orderId"
+            WHERE o."restaurantId" = ${restaurantId} AND o.status IN ('PLACED', 'PREPARING', 'SERVED')
+              AND oi."inventorySnapshot" ? ${item.id}
+          ) AS found
+        `;
+        if (pending?.found) throw new AdminMutationError("An open order still uses this ingredient.", 409);
+        const result = await db.inventoryItem.deleteMany({ where: { ...where, recipes: { none: {} },
+          modifierIngredients: { none: {} }, stockMovements: { every: { OR: [
+            { type: "RESTOCK", reason: "Opening stock" }, { type: "MANUAL_ADJUSTMENT", reason: "Opening balance" },
+          ] } } } });
         if (!result.count) {
-          const item = await db.inventoryItem.findUnique({ where, select: { id: true } });
-          if (!item) throw new AdminMutationError("Inventory item not found in your restaurant.", 404);
-          throw new AdminMutationError("Remove this ingredient from its recipes before deleting it.", 409);
+          throw new AdminMutationError("This ingredient has recipe or option links, or stock history beyond its opening balance. Archive it instead.", 409);
         }
         return "Inventory item deleted.";
       }
 
-      const item = await db.inventoryItem.findUnique({ where, select: { id: true, quantity: true } });
-      if (!item) throw new AdminMutationError("Inventory item not found in your restaurant.", 404);
       const change = new Prisma.Decimal(input.quantity);
       const quantity = item.quantity.plus(change);
       if (quantity.lt(0)) throw new AdminMutationError("This adjustment would make stock negative.", 409);
       if (quantity.gt(maxQuantity)) throw new AdminMutationError("The new stock balance exceeds the supported maximum.", 409);
 
       const restock = input.action === "restock";
-      await setInventoryQuantities(db, restaurantId, new Map([[item.id, quantity]]));
+      await db.inventoryItem.update({ where, data: { quantity, lastRestockedAt: restock ? new Date() : undefined } });
       await db.stockMovement.create({
         data: {
-          inventoryItemId: item.id, quantityChange: change,
+          inventoryItemId: item.id, quantityChange: change, balanceAfter: quantity, unitCost: item.unitCost,
           type: restock ? StockMovementType.RESTOCK : StockMovementType.MANUAL_ADJUSTMENT,
           reason: input.action === "adjust" ? input.reason : null,
         },
       });
+      await refreshInventoryAvailability(db, restaurantId, { ingredientIds: [item.id] });
       return restock ? "Stock added." : "Stock adjusted.";
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 10000, timeout: 20000 });
+    }, { maxWait: 5000, timeout: 10000 });
   } catch (cause) {
     if (input.action === "delete" && isPrismaError(cause, "P2003")) {
       throw new AdminMutationError("Remove this ingredient from its recipes before deleting it.", 409);

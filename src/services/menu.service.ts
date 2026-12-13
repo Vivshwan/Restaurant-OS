@@ -20,10 +20,11 @@ export async function getMenu(restaurantId: string) {
           updatedAt: true,
           isVeg: true,
           isAvailable: true,
+          stockUnavailable: true,
           badge: true,
           variants: {
             orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-            select: { id: true, name: true, price: true, isDefault: true, isAvailable: true, sortOrder: true },
+            select: { id: true, name: true, price: true, isDefault: true, isAvailable: true, stockUnavailable: true, sortOrder: true },
           },
           modifierGroups: {
             where: { group: { restaurantId, isArchived: false } },
@@ -33,7 +34,7 @@ export async function getMenu(restaurantId: string) {
               options: {
                 where: { isArchived: false },
                 orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-                select: { id: true, name: true, priceDelta: true, isVeg: true, isAvailable: true, sortOrder: true },
+                select: { id: true, name: true, priceDelta: true, isVeg: true, isAvailable: true, stockUnavailable: true, sortOrder: true },
               },
             } } },
           },
@@ -45,16 +46,17 @@ export async function getMenu(restaurantId: string) {
   return categories.map(({ menuItems, ...category }) => ({
     ...category,
     items: menuItems.map(({ price, variants, modifierGroups, updatedAt, imageUrl, ...item }) => {
-      const sizes = variants.filter(({ isAvailable }) => isAvailable)
+      const sizes = variants.filter(({ isAvailable, stockUnavailable }) => isAvailable && !stockUnavailable)
         .map((variant) => ({ ...variant, price: variant.price.toNumber() }));
       return {
         ...item, price: price.toNumber(), variants: sizes,
         imageUrl: dishImageSrc({ id: item.id, imageUrl, updatedAt }),
-        isAvailable: item.isAvailable && (!variants.length || sizes.length > 0),
+        isAvailable: item.isAvailable && !item.stockUnavailable && (!variants.length || sizes.length > 0),
         fromPrice: sizes.length ? Math.min(...sizes.map((variant) => variant.price)) : price.toNumber(),
         modifierGroups: modifierGroups.map(({ sortOrder, group: { options, ...group } }) => ({
           ...group, sortOrder,
-          options: options.map((option) => ({ ...option, priceDelta: option.priceDelta.toNumber() })),
+          options: options.map((option) => ({ ...option, isAvailable: option.isAvailable && !option.stockUnavailable,
+            priceDelta: option.priceDelta.toNumber() })),
         })),
       };
     }),

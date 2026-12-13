@@ -16,6 +16,7 @@ const option = (id: string, name: string, price: string) => ({
 const pizza = {
   id: "pizza", name: "Margherita", price: new Prisma.Decimal("10.00"),
   isAvailable: true, isArchived: false, stockUnavailable: false, category,
+  recipes: [], components: [],
   variants: [
     { id: "regular", name: "Regular", price: new Prisma.Decimal("10.00"), isAvailable: true, portionFactor: new Prisma.Decimal(1) },
     { id: "large", name: "Large", price: new Prisma.Decimal("20.00"), isAvailable: true, portionFactor: new Prisma.Decimal("1.5") },
@@ -35,8 +36,10 @@ function mockOrderDatabase(price: string, taxPercent: string, activeOrder: objec
     table: { update: vi.fn().mockResolvedValue({ restaurant: { taxPercent: new Prisma.Decimal(taxPercent) } }) },
     menuItem: { findMany: vi.fn().mockResolvedValue([
       { id: "nachos", name: "Nachos", price: new Prisma.Decimal(price), isAvailable: true,
-        category, variants: [], modifierGroups: [] },
+        category, variants: [], modifierGroups: [], recipes: [], components: [] },
     ]) },
+    modifierOption: { findMany: vi.fn().mockResolvedValue([]) },
+    inventoryItem: { findMany: vi.fn().mockResolvedValue([]) },
     order: {
       findFirst: vi.fn().mockResolvedValue(activeOrder),
       create: vi.fn().mockResolvedValue({ id: "new-order" }),
@@ -125,6 +128,21 @@ test("rejects an archived item even when it is marked available", async () => {
   await expect(pricePizza(undefined, true)).rejects.toMatchObject({ status: 409, message: "Margherita is unavailable." });
 });
 
+test("rejects a stock-unavailable dish and a line exceeding current capacity", async () => {
+  const db = mockOrderDatabase("0", "0");
+  const recipe = { inventoryItemId: "cheese", quantityRequired: new Prisma.Decimal(100), inventoryItem: { restaurantId: scope.restaurantId } };
+  const tracked = { ...pizza, recipes: [recipe] };
+  db.menuItem.findMany.mockResolvedValue([{ ...tracked, stockUnavailable: true }]);
+  const client = db as unknown as Prisma.TransactionClient;
+  await expect(priceOrderItems(client, scope.restaurantId, orderSchema.parse({ ...scope, items: [pizzaLine] }).items))
+    .rejects.toMatchObject({ status: 409, message: "Margherita is unavailable." });
+  db.menuItem.findMany.mockResolvedValue([tracked]);
+  db.inventoryItem.findMany.mockResolvedValue([{ id: "cheese", quantity: new Prisma.Decimal(150) }]);
+  await expect(priceOrderItems(client, scope.restaurantId, orderSchema.parse({
+    ...scope, items: [{ ...pizzaLine, quantity: 2 }],
+  }).items)).rejects.toMatchObject({ status: 409, message: "Only 1 left for Margherita." });
+});
+
 test("rejects archived options and does not count them toward required selections or price", async () => {
   const modifierGroups = pizza.modifierGroups.map(({ group }) => ({
     group: { ...group, options: group.options.map((entry) => ["stuffed", "olives"].includes(entry.id) ? { ...entry, isArchived: true } : entry) },
@@ -155,6 +173,7 @@ test("merges matching pending lines with reordered options and keeps different s
     items: [{
       id: "existing-line", menuItemId: "pizza", itemName: "Margherita", variantId: "large", variantName: "Large",
       quantity: 2, unitPrice: new Prisma.Decimal("24.25"), portionFactor: new Prisma.Decimal("1.5"), note: null,
+      inventorySnapshot: {},
       selectedOptions: [
         { priceDelta: "3.00", name: "Stuffed crust", optionId: "stuffed" },
         { priceDelta: "1.25", name: "Olives", optionId: "olives" },

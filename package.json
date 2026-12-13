@@ -16,7 +16,8 @@
     "db:seed-choices": "tsx prisma/seed-choices.ts",
     "db:seed-orders": "tsx prisma/seed-orders.ts",
     "db:reset-inventory": "tsx scripts/reset-inventory.ts",
-    "db:seed-inventory": "tsx scripts/seed-inventory.ts"
+    "db:seed-inventory": "tsx scripts/seed-inventory.ts",
+    "inventory:audit": "tsx scripts/inventory-audit.ts"
   },
   "prisma": { "seed": "tsx prisma/seed.ts" },
   "overrides": {

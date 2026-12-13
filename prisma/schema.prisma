@@ -265,7 +265,9 @@ model OrderItem {
   note                  String?
   stockDeducted         Boolean         @default(false)
   stockDeductedQuantity Int             @default(0)
-  stockMovements        StockMovement[]
+  inventorySnapshot     Json?
+  stockMovements        StockMovement[] @relation("LegacyStockOrderItem")
+  inventoryMovements    StockMovement[] @relation("InventoryStockOrderItem")
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @updatedAt
 
@@ -313,6 +315,7 @@ model InventoryItem {
   reorderQuantity     Decimal?                   @db.Decimal(12, 3)
   supplierName        String?
   isActive            Boolean                    @default(true)
+  needsStockCount     Boolean                    @default(false)
   lastRestockedAt     DateTime?
   notes               String?
   recipes             Recipe[]
@@ -367,23 +370,29 @@ model Recipe {
 }
 
 model StockMovement {
-  id              String            @id @default(cuid())
-  inventoryItemId String
-  inventoryItem   InventoryItem     @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
-  type            StockMovementType
-  quantityChange  Decimal           @db.Decimal(12, 3)
-  balanceAfter    Decimal?          @db.Decimal(12, 3)
-  unitCost        Decimal?          @db.Decimal(16, 6)
-  shortfall       Decimal           @default(0) @db.Decimal(12, 3)
-  createdById     String?
-  reason          String?
-  orderItemId     String?
-  orderItem       OrderItem?        @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
-  createdAt       DateTime          @default(now())
+  id                   String            @id @default(cuid())
+  inventoryItemId      String
+  inventoryItem        InventoryItem     @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  type                 StockMovementType
+  quantityChange       Decimal           @db.Decimal(12, 3)
+  balanceAfter         Decimal?          @db.Decimal(12, 3)
+  unitCost             Decimal?          @db.Decimal(16, 6)
+  shortfall            Decimal           @default(0) @db.Decimal(12, 3)
+  createdById          String?
+  reason               String?
+  orderItemId          String?
+  orderItem            OrderItem?        @relation("LegacyStockOrderItem", fields: [orderItemId], references: [id], onDelete: SetNull)
+  inventoryOrderItemId String?
+  inventoryOrderItem   OrderItem?        @relation("InventoryStockOrderItem", fields: [inventoryOrderItemId], references: [id], onDelete: SetNull)
+  supplierName         String?
+  invoiceNumber        String?
+  invoiceDate          DateTime?         @db.Date
+  createdAt            DateTime          @default(now())
 
   @@unique([inventoryItemId, orderItemId])
   @@index([inventoryItemId, createdAt, id])
   @@index([orderItemId])
+  @@index([inventoryOrderItemId])
 }
 
 model AiInsight {

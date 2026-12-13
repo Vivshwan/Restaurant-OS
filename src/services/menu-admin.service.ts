@@ -3,7 +3,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { AdminMutationError, isPrismaError } from "@/lib/admin-mutation";
 import { dishImageSrc } from "@/lib/dish-image";
 import { prisma } from "@/lib/prisma";
-import { depletedIngredient, lockRestaurantStock } from "@/services/inventory-stock.service";
+import { refreshInventoryAvailability } from "@/services/inventory/availability";
+import { lockRestaurantStock } from "@/services/inventory/order-stock";
 import type { MenuMutation } from "@/validations/menu";
 
 export async function getAdminMenu(restaurantId: string) {
@@ -74,15 +75,11 @@ export async function getAdminModifierGroups(restaurantId: string) {
 export type AdminModifierGroup = Awaited<ReturnType<typeof getAdminModifierGroups>>[number];
 
 async function setAvailability(db: Prisma.TransactionClient, restaurantId: string, id: string, enabled: boolean) {
-  const stockUnavailable = enabled && !!(await db.recipe.findFirst({
-    where: { menuItemId: id, menuItem: { restaurantId }, ...depletedIngredient(restaurantId) },
-    select: { id: true },
-  }));
-  await db.menuItem.update({
+  const dish = await db.menuItem.update({
     where: { id, restaurantId },
-    data: { isAvailable: enabled && !stockUnavailable, stockUnavailable },
+    data: { isAvailable: enabled }, select: { stockUnavailable: true },
   });
-  return stockUnavailable;
+  return enabled && dish.stockUnavailable;
 }
 
 const stockTransaction = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 10000, timeout: 20000 };
@@ -115,10 +112,15 @@ async function changeMenuChoices(restaurantId: string, input: ChoiceMutation) {
           }
           if (input.id) await db.menuItemVariant.update({ where: { ...where, id: input.id }, data });
           else await db.menuItemVariant.create({ data: { ...data, ...where } });
+          await refreshInventoryAvailability(db, restaurantId, { dishIds: [input.menuItemId] });
           return "Size saved.";
         }
         case "deleteVariant": {
           const where = { menuItemId: input.menuItemId };
+          const parents = await db.menuItemComponent.findMany({
+            where: { componentMenuItemId: input.menuItemId, componentVariantId: input.id, menuItem: { restaurantId } },
+            select: { menuItemId: true },
+          });
           const { isDefault } = await db.menuItemVariant.delete({ where: { ...where, id: input.id }, select: { isDefault: true } });
           if (isDefault) {
             const next = await db.menuItemVariant.findFirst({
@@ -126,6 +128,7 @@ async function changeMenuChoices(restaurantId: string, input: ChoiceMutation) {
             });
             if (next) await db.menuItemVariant.update({ where: { ...where, id: next.id }, data: { isDefault: true } });
           }
+          await refreshInventoryAvailability(db, restaurantId, { dishIds: [input.menuItemId, ...parents.map(({ menuItemId }) => menuItemId)] });
           return "Size removed.";
         }
         case "saveModifierGroup": {
@@ -178,6 +181,14 @@ async function changeMenuChoices(restaurantId: string, input: ChoiceMutation) {
 
 const hasOrderHistory = "Has order history. Archive it instead.";
 
+async function comboParents(db: Prisma.TransactionClient, restaurantId: string, ids: string[]) {
+  const rows = await db.menuItemComponent.findMany({
+    where: { componentMenuItemId: { in: ids }, menuItem: { restaurantId } },
+    select: { menuItemId: true },
+  });
+  return rows.map(({ menuItemId }) => menuItemId);
+}
+
 async function deleteMenuItem(restaurantId: string, id: string) {
   const where = { id, restaurantId };
   const item = await prisma.menuItem.findUniqueOrThrow({
@@ -186,11 +197,13 @@ async function deleteMenuItem(restaurantId: string, id: string) {
   if (item.orderItems.length) throw new AdminMutationError(hasOrderHistory, 409);
   const eligible = { ...where, orderItems: { none: {} } };
   try {
-    // Recipe rows restrict deletion. The ordered batch rolls back if an order starts using this item.
-    await prisma.$transaction([
-      prisma.recipe.deleteMany({ where: { menuItem: eligible } }),
-      prisma.menuItem.delete({ where: eligible }),
-    ]);
+    await prisma.$transaction(async (db) => {
+      await lockRestaurantStock(db, restaurantId);
+      const parents = await comboParents(db, restaurantId, [id]);
+      await db.recipe.deleteMany({ where: { menuItem: eligible } });
+      await db.menuItem.delete({ where: eligible });
+      await refreshInventoryAvailability(db, restaurantId, { dishIds: parents });
+    }, { maxWait: 5000, timeout: 10000 });
     return "Menu item deleted.";
   } catch (cause) {
     if (isPrismaError(cause, "P2003") || isPrismaError(cause, "P2025")) {
@@ -221,11 +234,14 @@ async function deleteMenuCategory(restaurantId: string, id: string, confirmedIte
   try {
     if (category.menuItems.length) {
       const eligible = { restaurantId, categoryId: id, id: { in: category.menuItems.map((item) => item.id) }, orderItems: { none: {} } };
-      await prisma.$transaction([
-        prisma.recipe.deleteMany({ where: { menuItem: eligible } }),
-        prisma.menuItem.deleteMany({ where: eligible }),
-        prisma.category.delete({ where: emptyCategory }),
-      ]);
+      await prisma.$transaction(async (db) => {
+        await lockRestaurantStock(db, restaurantId);
+        const parents = await comboParents(db, restaurantId, eligible.id.in);
+        await db.recipe.deleteMany({ where: { menuItem: eligible } });
+        await db.menuItem.deleteMany({ where: eligible });
+        await db.category.delete({ where: emptyCategory });
+        await refreshInventoryAvailability(db, restaurantId, { dishIds: parents });
+      }, { maxWait: 5000, timeout: 10000 });
       return "Category and its items deleted.";
     }
     await prisma.category.delete({ where: emptyCategory });
@@ -338,6 +354,7 @@ export async function updateAdminMenu(restaurantId: string, input: MenuMutation)
             }
           }
           await setAvailability(db, restaurantId, menuItem.id, isAvailable);
+          await refreshInventoryAvailability(db, restaurantId, { dishIds: [menuItem.id] });
           return input.action === "createItem" ? "Menu item added." : "Menu item updated.";
         }, stockTransaction);
       } catch (cause) {

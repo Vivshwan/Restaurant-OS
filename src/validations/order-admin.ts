@@ -3,7 +3,8 @@ import { OrderStatus } from "@/generated/prisma/enums";
 
 export const orderStatusUpdateSchema = z.object({
   status: z.enum([OrderStatus.PREPARING, OrderStatus.SERVED, OrderStatus.CANCELLED]),
-});
+  stockAction: z.enum(["RESTORE", "WASTE"]).optional(),
+}).refine(({ status, stockAction }) => !stockAction || status === "CANCELLED", "Choose a stock action only when cancelling.");
 
 export const cashPaymentSchema = z.object({
   total: z.string().regex(/^\d{1,10}\.\d{2}$/, "The bill total is invalid."),
