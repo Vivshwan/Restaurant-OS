@@ -1,11 +1,12 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
+import { CircleAlert, Package, Plus, TriangleAlert } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { AdminTable } from "@/components/admin/admin-table";
 import { InventoryMovements } from "@/components/admin/inventory-movements";
 import { FormError } from "@/components/admin/form-error";
+import { KpiTile } from "@/components/admin/kpi-tile";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,9 @@ function InventoryItemEditor({ item, pending, submit }: EditorProps & { item?: A
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
       <DialogTrigger asChild>
         <Button type="button" disabled={pending} variant={item ? "outline" : "default"} className={item ? "h-9" : undefined}
-          aria-label={item ? `Edit ingredient ${item.name}` : undefined}>{item ? "Edit" : "Add ingredient"}</Button>
+          aria-label={item ? `Edit ingredient ${item.name}` : undefined}>
+          {!item && <Plus className="size-4" aria-hidden="true" />}{item ? "Edit" : "Add ingredient"}
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <div className="space-y-1 pr-8">
@@ -143,49 +146,44 @@ export function InventoryManager({ initialItems }: { initialItems: AdminInventor
 
   return (
     <div className="space-y-4">
-      {out + low > 0 && (
-        <div role="status" className="flex items-start gap-3 rounded-surface border border-warning/25 bg-warning-subtle p-3 text-sm text-warning">
-          <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">Ingredients need attention</p>
-            <p>{low} low stock · {out} out of stock</p>
-          </div>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <p className="mr-auto text-sm text-muted-foreground">{items.length} {items.length === 1 ? "ingredient" : "ingredients"}</p>
-        {failed && <p className="text-sm text-destructive" role="status">Could not refresh inventory. Retrying automatically.</p>}
-        <InventoryItemEditor {...editor} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <KpiTile label="Ingredients" value={items.length} icon={Package} />
+        <KpiTile label="Low stock" value={low} icon={TriangleAlert} featured={low > 0} />
+        <KpiTile label="Out of stock" value={out} icon={CircleAlert} />
       </div>
-      {items.length ? (
-        <Card className="overflow-hidden">
-          <AdminTable aria-label="Inventory">
-            <TableHeader><TableRow>
-              <TableHead>Ingredient</TableHead><TableHead>Unit</TableHead><TableHead>Current quantity</TableHead>
-              <TableHead>Low-stock threshold</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {items.map((item) => <TableRow key={item.id}>
-                <TableCell className="min-w-32 break-words font-medium">{item.name}</TableCell>
-                <TableCell>{item.unit}</TableCell>
-                <TableCell className="tabular-nums">{item.quantity}</TableCell>
-                <TableCell className="tabular-nums">{item.lowStockThreshold}</TableCell>
-                <TableCell><StatusBadge {...statusStyles[item.status]} /></TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <StockChangeDialog item={item} action="restock" {...editor} />
-                    <StockChangeDialog item={item} action="adjust" {...editor} />
-                    <InventoryMovements item={item} />
-                    <InventoryItemEditor item={item} {...editor} />
-                    <ConfirmDelete title={`Delete ingredient ${item.name}?`} description="This removes the ingredient and its stock movement history."
-                      pending={editor.pending} onConfirm={() => editor.submit({ action: "delete", id: item.id })} />
-                  </div>
-                </TableCell>
-              </TableRow>)}
-            </TableBody>
-          </AdminTable>
-        </Card>
-      ) : <EmptyState title="No ingredients yet" description="Add an ingredient to track its stock and use it in recipes." />}
+      <Card className="min-w-0 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
+          <h2 className="text-panel">Ingredient stock</h2>
+          <InventoryItemEditor {...editor} />
+          {failed && <p className="w-full text-sm text-destructive" role="status">Could not refresh inventory. Retrying automatically.</p>}
+        </div>
+        {items.length ? (
+            <AdminTable aria-label="Ingredient stock" stacked>
+              <TableHeader><TableRow>
+                <TableHead>Ingredient</TableHead><TableHead>Current quantity</TableHead>
+                <TableHead>Low-stock threshold</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {items.map((item) => <TableRow key={item.id}>
+                  <TableCell className="min-w-32 wrap-break-word font-semibold">{item.name}</TableCell>
+                  <TableCell className="tabular-nums"><span className="text-muted-foreground md:hidden">In stock </span>{item.quantity} {item.unit}</TableCell>
+                  <TableCell className="tabular-nums"><span className="text-muted-foreground md:hidden">Threshold </span>{item.lowStockThreshold}</TableCell>
+                  <TableCell><StatusBadge {...statusStyles[item.status]} /></TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-2 md:justify-end">
+                      <StockChangeDialog item={item} action="restock" {...editor} />
+                      <StockChangeDialog item={item} action="adjust" {...editor} />
+                      <InventoryMovements item={item} />
+                      <InventoryItemEditor item={item} {...editor} />
+                      <ConfirmDelete title={`Delete ingredient ${item.name}?`} description="This removes the ingredient and its stock movement history."
+                        pending={editor.pending} onConfirm={() => editor.submit({ action: "delete", id: item.id })} />
+                    </div>
+                  </TableCell>
+                </TableRow>)}
+              </TableBody>
+            </AdminTable>
+        ) : <div className="p-4"><EmptyState title="No ingredients yet" description="Add an ingredient to track its stock and use it in recipes." /></div>}
+      </Card>
     </div>
   );
 }

@@ -95,7 +95,7 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="daily-heading" className="space-y-3">
         <h2 id="daily-heading" className="text-base font-semibold">Today’s totals</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid auto-rows-[minmax(8.5rem,auto)] grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiTile label="Orders placed" value={summary.orders} icon={ClipboardList}
             change={summary.previousOrders > 0 ? summary.orders / summary.previousOrders - 1 : undefined} />
           <KpiTile label="Paid revenue" value={<Price amount={summary.revenue} />} icon={ChartNoAxesCombined} featured
@@ -103,15 +103,19 @@ export default async function DashboardPage() {
             sparkline={summary.previousRevenue > 0 && summary.hasSales ? summary.hourlyRevenue.map(({ revenue }) => revenue) : undefined} />
           <KpiTile label="Average ticket" value={summary.averageTicket === null ? "—" : <Price amount={summary.averageTicket} />}
             icon={ReceiptText} detail="Per paid order" />
-          {summary.averageRating !== null && <KpiTile label="Customer satisfaction" value={rating.format(summary.averageRating) + " / 5"}
-            icon={Star} detail={summary.reviewCount + (summary.reviewCount === 1 ? " review today" : " reviews today")} />}
+          <KpiTile label="Customer satisfaction" value={summary.averageRating === null ? "—" : rating.format(summary.averageRating) + " / 5"}
+            icon={Star} detail={summary.reviewCount + (summary.reviewCount === 1 ? " review today" : " reviews today")} />
         </div>
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SectionCard title="Live sales and order timeline" icon={Activity}>
           <p className="text-xs text-muted-foreground">Paid revenue by hour (IST)</p>
-          {summary.hasSales ? <DashboardSalesChart data={summary.hourlyRevenue} /> : <EmptyState title="No payments today" description="Paid revenue appears here as orders are settled." />}
+          {summary.hasSales ? <DashboardSalesChart data={summary.hourlyRevenue} /> : (
+            <div className="grid min-h-64 items-center">
+              <EmptyState title="No payments today" description="Paid revenue appears here as orders are settled." />
+            </div>
+          )}
         </SectionCard>
         <SectionCard title="Recent orders status feed" icon={ClipboardList}>
           {summary.recent.length ? (

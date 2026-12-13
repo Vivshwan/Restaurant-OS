@@ -25,7 +25,7 @@ function summarize(catalog: CatalogItem[]) {
   }));
   vi.mocked(getSalesReport).mockResolvedValue({
     revenue: 110, orders: 10, averageOrderValue: 11, change: { revenue: 10, orders: 0, averageOrderValue: 10 },
-    averageRating: null, feedbackCount: 0, dailyRevenue: [], hourlyOrders: [],
+    averageRating: null, previousRating: null, feedbackCount: 0, dailyRevenue: [], hourlyOrders: [],
     topItems: [], bottomItems: [], items, categories: [],
   });
   vi.mocked(getReportItemSales).mockResolvedValue({

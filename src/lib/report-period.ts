@@ -38,3 +38,11 @@ export function getReportPeriod(query: z.infer<typeof reportQuerySchema>, now = 
 }
 
 export type ReportPeriod = ReturnType<typeof getReportPeriod>;
+
+const rangeDate = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", timeZone: reportTimeZone,
+});
+
+export function formatReportRange({ from, to }: Pick<ReportPeriod, "from" | "to">) {
+  return `${rangeDate.formatRange(reportDayStart(from), reportDayStart(to))} (IST)`;
+}

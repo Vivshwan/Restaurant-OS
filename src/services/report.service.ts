@@ -28,6 +28,7 @@ type PeriodTotals = {
   previousRevenue: Prisma.Decimal;
   previousOrders: bigint;
   averageRating: Prisma.Decimal | null;
+  previousRating: Prisma.Decimal | null;
   feedbackCount: bigint;
   daily: DailyRevenue[];
   hourly: HourlyOrders[];
@@ -50,8 +51,11 @@ async function getPeriodTotals(restaurantId: string, period: ReportPeriod, db: P
       FROM current_orders GROUP BY extract(hour FROM local_time)
     ),
     feedback_stats AS (
-      SELECT avg(f.rating) AS rating, count(*) AS count
-      FROM "Feedback" f JOIN current_orders o ON o.id = f."orderId"
+      SELECT
+        avg(f.rating) FILTER (WHERE o."createdAt" >= ${utcTimestamp(period.start)}) AS rating,
+        avg(f.rating) FILTER (WHERE o."createdAt" < ${utcTimestamp(period.start)}) AS "previousRating",
+        count(*) FILTER (WHERE o."createdAt" >= ${utcTimestamp(period.start)}) AS count
+      FROM "Feedback" f JOIN paid_orders o ON o.id = f."orderId"
     )
     SELECT
       COALESCE((SELECT sum(total) FROM current_orders), 0) AS revenue,
@@ -59,6 +63,7 @@ async function getPeriodTotals(restaurantId: string, period: ReportPeriod, db: P
       COALESCE(sum(total) FILTER (WHERE "createdAt" < ${utcTimestamp(period.start)}), 0) AS "previousRevenue",
       count(*) FILTER (WHERE "createdAt" < ${utcTimestamp(period.start)}) AS "previousOrders",
       (SELECT rating FROM feedback_stats) AS "averageRating",
+      (SELECT "previousRating" FROM feedback_stats) AS "previousRating",
       (SELECT count FROM feedback_stats) AS "feedbackCount",
       COALESCE((
         SELECT jsonb_agg(jsonb_build_object('day', day::text, 'revenue', revenue::text) ORDER BY day)
@@ -179,6 +184,7 @@ export async function getSalesReport(restaurantId: string, period: ReportPeriod,
       averageOrderValue: percentChange(averageOrderValue, previousAverage),
     },
     averageRating: totals.averageRating?.toNumber() ?? null,
+    previousRating: totals.previousRating?.toNumber() ?? null,
     feedbackCount: Number(totals.feedbackCount),
     dailyRevenue: revenueSeries(totals.daily, period.from, period.to),
     hourlyOrders: Array.from({ length: 24 }, (_, hour) => ({ hour, orders: hourly.get(hour) ?? 0 })),

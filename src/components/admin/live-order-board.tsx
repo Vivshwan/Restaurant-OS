@@ -76,7 +76,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
 
   return (
     <Card aria-label={`Table ${order.tableNumber}, order ${orderRef}`}
-      className={cn("space-y-3 p-3 xl:p-4", isNew && "border-accent/75 motion-safe:animate-[admin-order-arrival_2s_ease-out]")}>
+      className={cn("space-y-3 p-3 xl:p-4", isNew && "border-accent/75")}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h3 className="wrap-break-word text-lg leading-tight font-semibold lg:text-xl">Table {String(order.tableNumber).padStart(2, "0")}</h3>
         <Price amount={Number(order.total)} className="text-base font-semibold text-primary" />
@@ -108,7 +108,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
       <div className="flex flex-wrap gap-1.5">
         <StatusBadge label={orderStatusLabels[order.status]} tone={tone} />
         {served && <StatusBadge label={order.payment ? "Paid" : "Unpaid"} tone={order.payment ? "success" : "warning"} />}
-        {isNew && <StatusBadge label="New order" tone="info" />}
+        {isNew && <StatusBadge label="New" tone="info" />}
       </div>
       <div className="flex flex-wrap gap-1.5 [&_a]:h-9 [&_a]:min-w-0 [&_a]:px-2 [&_a]:text-xs [&_button]:h-9 [&_button]:min-w-0 [&_button]:px-2 [&_button]:text-xs">
         {nextStatus && (

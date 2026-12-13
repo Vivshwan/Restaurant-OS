@@ -1,8 +1,7 @@
 "use client";
 
-import {
-  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
+import { useId } from "react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { chartAxis, chartTooltip } from "@/components/admin/chart-style";
 import { Card } from "@/components/ui/card";
 import { formatINR } from "@/lib/utils";
@@ -20,6 +19,9 @@ function hourLabel(hour: number) {
 }
 
 export function SalesCharts({ dailyRevenue, hourlyOrders }: Pick<SalesReport, "dailyRevenue" | "hourlyOrders">) {
+  const fillId = useId();
+  const peakDay = dailyRevenue.reduce((peak, day) => day.revenue > peak.revenue ? day : peak);
+  const peakHour = hourlyOrders.reduce((peak, hour) => hour.orders > peak.orders ? hour : peak);
   const firstDay = dailyRevenue[0].date;
   const lastDay = dailyRevenue[dailyRevenue.length - 1].date;
   const days = (lastDay - firstDay) / dayMilliseconds;
@@ -28,45 +30,61 @@ export function SalesCharts({ dailyRevenue, hourlyOrders }: Pick<SalesReport, "d
   const domain = days ? [firstDay, lastDay] : [firstDay - dayMilliseconds / 2, firstDay + dayMilliseconds / 2];
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <Card aria-label="Daily revenue" className="min-w-0 space-y-4 p-4 sm:p-5">
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card aria-labelledby="daily-revenue-title" className="min-w-0 space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-panel">Daily revenue</h2>
+          <h2 className="text-panel" id="daily-revenue-title">Daily revenue trend</h2>
           <p className="text-sm text-muted-foreground">Paid order totals including tax</p>
         </div>
         <div className="h-64 w-full min-w-0 overflow-hidden rounded-detail focus-within:outline-2 focus-within:outline-ring">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <LineChart accessibilityLayer data={dailyRevenue} margin={{ top: 8, right: 16, bottom: 4 }}>
+            <AreaChart accessibilityLayer data={dailyRevenue} margin={{ top: 22, right: 20, bottom: 4 }}>
+              <defs>
+                <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="var(--success)" stopOpacity={0.24} />
+                  <stop offset="100%" stopColor="var(--success)" stopOpacity={0.04} />
+                </linearGradient>
+              </defs>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
               <XAxis dataKey="date" type="number" domain={domain} ticks={ticks} tickFormatter={(date) => dateLabel.format(date)}
-                tickLine={false} axisLine={false} tickMargin={10} tick={chartAxis} />
+                tickLine={false} axisLine={false} tickMargin={10} minTickGap={16} tick={chartAxis} />
               <YAxis width={56} tickFormatter={(value) => compactCurrency.format(value)} tickLine={false} axisLine={false} tick={chartAxis} />
               <Tooltip contentStyle={chartTooltip} formatter={(value) => [formatINR(Number(value)), "Revenue"]}
                 labelFormatter={(label) => dateLabel.format(Number(label))} />
-              <Line type="linear" dataKey="revenue" stroke="var(--primary)" strokeWidth={2.5} dot={!days}
-                activeDot={{ r: 5 }} isAnimationActive={false} />
-            </LineChart>
+              <Area type="monotone" dataKey="revenue" stroke="var(--primary)" strokeWidth={2.5} dot={!days}
+                fill={`url(#${fillId})`} activeDot={{ r: 5 }} isAnimationActive={false}>
+                {dailyRevenue.length <= 5 && <LabelList dataKey="revenue" position="top" fill="var(--foreground)" fontSize={12}
+                  formatter={(value) => compactCurrency.format(Number(value))} className="hidden lg:block" />}
+              </Area>
+            </AreaChart>
           </ResponsiveContainer>
         </div>
+        <p className="text-xs text-muted-foreground">Peak on {dateLabel.format(peakDay.date)}: {formatINR(peakDay.revenue)}.</p>
       </Card>
-      <Card aria-label="Orders by hour" className="min-w-0 space-y-4 p-4 sm:p-5">
+      <Card aria-labelledby="hourly-orders-title" className="min-w-0 space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-panel">Orders by hour</h2>
+          <h2 className="text-panel" id="hourly-orders-title">Orders by hour</h2>
           <p className="text-sm text-muted-foreground">Time placed (IST)</p>
         </div>
         <div className="h-64 w-full min-w-0 overflow-hidden rounded-detail focus-within:outline-2 focus-within:outline-ring">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart accessibilityLayer data={hourlyOrders} margin={{ top: 8, right: 16, bottom: 4 }}>
+            <BarChart accessibilityLayer data={hourlyOrders} margin={{ top: 22, right: 16, bottom: 4 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
               <XAxis dataKey="hour" ticks={hourlyTicks} tickFormatter={hourLabel}
                 tickLine={false} axisLine={false} tickMargin={10} tick={chartAxis} />
               <YAxis width={36} allowDecimals={false} tickLine={false} axisLine={false} tick={chartAxis} />
               <Tooltip contentStyle={chartTooltip} formatter={(value) => [value, "Orders"]} labelFormatter={(label) => `${hourLabel(Number(label))} IST`}
                 cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="orders" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+              <Bar dataKey="orders" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+                <LabelList valueAccessor={(entry) => entry.payload?.hour === peakHour.hour ? peakHour.orders : null}
+                  position="top" fill="var(--foreground)" fontSize={12} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Peak at {hourLabel(peakHour.hour)} IST with {peakHour.orders} {peakHour.orders === 1 ? "paid order" : "paid orders"}.
+        </p>
       </Card>
     </div>
   );

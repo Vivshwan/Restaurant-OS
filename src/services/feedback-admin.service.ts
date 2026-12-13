@@ -24,8 +24,8 @@ function submittedReviews(restaurantId: string, period: FeedbackPeriod) {
   `;
 }
 
-export async function getFeedbackOverview(restaurantId: string, period: FeedbackPeriod) {
-  const [result] = await prisma.$queryRaw<{ buckets: RatingBucket[]; weeks: RatingWeek[] }[]>`
+export async function getFeedbackOverview(restaurantId: string, period: FeedbackPeriod & { previousStart: Date }) {
+  const [result] = await prisma.$queryRaw<{ buckets: RatingBucket[]; weeks: RatingWeek[]; previousTotal: bigint }[]>`
     WITH reviews AS (
       SELECT f.rating, date_trunc('week', timezone(${reportTimeZone}, f."createdAt" AT TIME ZONE 'UTC'))::date AS week
       ${submittedReviews(restaurantId, period)}
@@ -34,7 +34,8 @@ export async function getFeedbackOverview(restaurantId: string, period: Feedback
     weeks AS (SELECT week, round(avg(rating), 2) AS average, count(*) AS count FROM reviews GROUP BY week)
     SELECT
       COALESCE((SELECT jsonb_agg(to_jsonb(buckets) ORDER BY rating) FROM buckets), '[]'::jsonb) AS buckets,
-      COALESCE((SELECT jsonb_agg(to_jsonb(weeks) ORDER BY week) FROM weeks), '[]'::jsonb) AS weeks
+      COALESCE((SELECT jsonb_agg(to_jsonb(weeks) ORDER BY week) FROM weeks), '[]'::jsonb) AS weeks,
+      (SELECT count(*) ${submittedReviews(restaurantId, { start: period.previousStart, end: period.start })}) AS "previousTotal"
   `;
   const counts = new Map(result.buckets.map(({ rating, count }) => [rating, count]));
   const distribution = Array.from({ length: 5 }, (_, index) => ({ rating: index + 1, count: counts.get(index + 1) ?? 0 }));
@@ -43,7 +44,7 @@ export async function getFeedbackOverview(restaurantId: string, period: Feedback
   const low = (counts.get(1) ?? 0) + (counts.get(2) ?? 0);
   const positive = (counts.get(4) ?? 0) + (counts.get(5) ?? 0);
   return {
-    total, low, distribution, weeks: result.weeks,
+    total, previousTotal: Number(result.previousTotal), low, positive, distribution, weeks: result.weeks,
     average: total ? stars / total : null,
     positiveShare: total ? positive / total : null,
   };

@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
 import { AdminTable } from "@/components/admin/admin-table";
@@ -51,10 +52,10 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <AdminPageHeader title="Order history" restaurantName={restaurant.name} />
-        <Button asChild variant="outline"><Link href="/admin/orders">Live orders</Link></Button>
+        <AdminPageHeader title="Order history" restaurantName={restaurant.name} description="Find past orders by date, table, status or order ID." />
+        <Button asChild variant="outline"><Link href="/admin/orders"><ClipboardList className="size-4" aria-hidden="true" />Live orders</Link></Button>
       </div>
-      <Card className="p-4">
+      <Card className="p-4" aria-label="Order filters">
         <form action={historyPath} className="space-y-3 [&_input]:h-10 [&_input]:text-sm">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="grid gap-2">
@@ -94,45 +95,49 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
         </form>
       </Card>
       {filters.order && !detail && <p role="status" className="text-sm text-destructive">Order not found in your restaurant.</p>}
-      {history.orders.length ? (
-        <Card className="overflow-hidden">
-          <AdminTable aria-label="Order history">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order ID</TableHead><TableHead>Placed</TableHead><TableHead>Table</TableHead>
-                <TableHead>Customer</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {history.orders.map((order) => (
-                <TableRow key={order.id} className="relative hover:bg-muted/70 focus-within:bg-muted/70">
-                  <TableCell>
-                    <Link id={`history-order-${order.id}`} href={historyHref(filters, history.page, order.id)} scroll={false}
-                      aria-label={`View order ${order.id}`}
-                      className="whitespace-nowrap font-mono text-xs font-semibold text-primary underline underline-offset-4 after:absolute after:inset-0 after:content-['']">
-                      {order.id}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap"><time dateTime={order.createdAt}>{formatAdminOrderDate(order.createdAt)}</time></TableCell>
-                  <TableCell>{order.tableNumber}</TableCell>
-                  <TableCell>{order.customerName}</TableCell>
-                  <TableCell><StatusBadge label={orderStatusLabels[order.status]} tone={orderTones[order.status]} /></TableCell>
-                  <TableCell className="text-right"><Price amount={Number(order.total)} /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </AdminTable>
-        </Card>
-      ) : <EmptyState title="No matching orders" description="Try a wider date range or clear your filters." />}
-      <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Order history pagination">
-        <p className="text-sm text-muted-foreground">
-          Page {history.page} of {history.pages} · {history.total} {history.total === 1 ? "order" : "orders"}
-        </p>
-        <div className="flex gap-2">
-          {history.page > 1 && <Button asChild variant="outline"><Link href={historyHref(filters, history.page - 1)}>Previous</Link></Button>}
-          {history.page < history.pages && <Button asChild variant="outline"><Link href={historyHref(filters, history.page + 1)}>Next</Link></Button>}
+      <Card className="min-w-0 overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border p-4 sm:p-5">
+          <h2 className="text-panel">Matching orders</h2>
+          <p className="text-sm tabular-nums text-muted-foreground">{history.total} {history.total === 1 ? "order" : "orders"}</p>
         </div>
-      </nav>
+        {history.orders.length ? (
+            <AdminTable aria-label="Matching orders" stacked>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order ID</TableHead><TableHead>Placed</TableHead><TableHead>Table</TableHead>
+                  <TableHead>Customer</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {history.orders.map((order) => (
+                  <TableRow key={order.id} className="relative hover:bg-muted/70 focus-within:bg-muted/70">
+                    <TableCell>
+                      <Link id={`history-order-${order.id}`} href={historyHref(filters, history.page, order.id)} scroll={false}
+                        aria-label={`View order ${order.id}`}
+                        className="wrap-break-word font-mono text-xs font-semibold text-primary underline underline-offset-4 after:absolute after:inset-0 after:content-['']">
+                        {order.id}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap"><time dateTime={order.createdAt}>{formatAdminOrderDate(order.createdAt)}</time></TableCell>
+                    <TableCell>Table {order.tableNumber}</TableCell>
+                    <TableCell className="wrap-break-word">{order.customerName}</TableCell>
+                    <TableCell><StatusBadge label={orderStatusLabels[order.status]} tone={orderTones[order.status]} /></TableCell>
+                    <TableCell className="md:text-right"><Price amount={Number(order.total)} /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </AdminTable>
+        ) : <div className="p-4"><EmptyState title="No matching orders" description="Try a wider date range or clear your filters." /></div>}
+        {history.pages > 1 && <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4" aria-label="Order history pagination">
+          <p className="text-sm text-muted-foreground">
+            Page {history.page} of {history.pages}
+          </p>
+          <div className="flex gap-2">
+            {history.page > 1 && <Button asChild variant="outline"><Link href={historyHref(filters, history.page - 1)}>Previous</Link></Button>}
+            {history.page < history.pages && <Button asChild variant="outline"><Link href={historyHref(filters, history.page + 1)}>Next</Link></Button>}
+          </div>
+        </nav>}
+      </Card>
       {detail && <OrderDetailDrawer key={detail.id} order={detail} closeHref={historyHref(filters, history.page)} />}
     </>
   );

@@ -1,43 +1,66 @@
+import { ChartNoAxesCombined, IndianRupee, ReceiptText, Star } from "lucide-react";
+import { KpiTile } from "@/components/admin/kpi-tile";
 import { SalesCharts } from "@/components/admin/sales-charts";
 import { AdminTable } from "@/components/admin/admin-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/shared/skeleton";
 import { Card } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn, formatINR } from "@/lib/utils";
-import { dayMilliseconds, type ReportPeriod } from "@/lib/report-period";
+import { formatINR } from "@/lib/utils";
+import { type ReportPeriod } from "@/lib/report-period";
 import { getSalesReport, type ItemSales } from "@/services/report.service";
 
 const count = new Intl.NumberFormat("en-IN");
-const percentage = new Intl.NumberFormat("en-IN", { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 1 });
 const rating = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 
-function ItemSalesTable({ items, title, full = false }: { items: ItemSales[]; title: string; full?: boolean }) {
+function RankedItems({ items, title }: { items: ItemSales[]; title: string }) {
+  return (
+    <Card className="min-w-0 p-4 sm:p-5">
+      <h2 className="text-panel">{title}</h2>
+      {items.length ? (
+        <ol className="mt-2 list-decimal divide-y divide-border pl-6 text-sm marker:font-semibold marker:text-primary">
+          {items.map((item) => (
+            <li key={item.id} className="py-2 pl-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 wrap-break-word font-medium">{item.name}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {count.format(item.units)} {item.units === 1 ? "unit" : "units"}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="mt-2 text-sm text-muted-foreground">No item sales recorded.</p>}
+    </Card>
+  );
+}
+
+function ItemSalesTable({ items, title }: { items: ItemSales[]; title: string }) {
   return (
     <Card className="min-w-0 overflow-hidden">
       <header className="space-y-1 border-b border-border px-4 py-4 sm:px-5">
         <h2 className="text-panel">{title}</h2>
-        {full && <p className="text-sm text-muted-foreground">Item revenue excludes tax. Estimated profit uses the current menu cost.</p>}
+        <p className="text-sm text-muted-foreground">Item revenue excludes tax. Estimated profit uses the current menu cost.</p>
       </header>
       {items.length ? (
         <AdminTable aria-label={title}>
           <TableHeader><TableRow>
             <TableHead>Menu item</TableHead>
-            {full && <TableHead>Category</TableHead>}
+            <TableHead>Category</TableHead>
             <TableHead className="text-right">Units sold</TableHead>
             <TableHead className="text-right">Revenue</TableHead>
-            {full && <TableHead className="text-right">Est. profit</TableHead>}
+            <TableHead className="text-right">Est. profit</TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {items.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="min-w-28 font-medium">{item.name}</TableCell>
-                {full && <TableCell className="text-muted-foreground">{item.category}</TableCell>}
+                <TableCell className="text-muted-foreground">{item.category}</TableCell>
                 <TableCell className="text-right tabular-nums">{count.format(item.units)}</TableCell>
                 <TableCell className="whitespace-nowrap text-right tabular-nums">{formatINR(Number(item.revenue))}</TableCell>
-                {full && <TableCell className="whitespace-nowrap text-right tabular-nums">
+                <TableCell className="whitespace-nowrap text-right tabular-nums">
                   {item.estimatedProfit === null ? <><span aria-hidden="true">—</span><span className="sr-only">Cost price unavailable</span></> : formatINR(Number(item.estimatedProfit))}
-                </TableCell>}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -49,40 +72,35 @@ function ItemSalesTable({ items, title, full = false }: { items: ItemSales[]; ti
 
 export async function SalesReportContent({ restaurantId, period }: { restaurantId: string; period: ReportPeriod }) {
   const report = await getSalesReport(restaurantId, period);
-  const days = (period.end.getTime() - period.start.getTime()) / dayMilliseconds;
-  const metrics = [
-    { title: "Total revenue", value: formatINR(report.revenue), change: report.change.revenue },
-    { title: "Paid orders", value: count.format(report.orders), change: report.change.orders },
-    { title: "Average order value", value: report.orders ? formatINR(report.averageOrderValue) : "—", change: report.change.averageOrderValue },
-  ];
+  const ratingChange = report.averageRating !== null && report.previousRating
+    ? (report.averageRating - report.previousRating) / report.previousRating : undefined;
 
   return (
-    <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {metrics.map(({ title, value, change }) => (
-          <div key={title} className={cn("min-w-0 space-y-1 rounded-surface border border-border bg-card p-4", title === "Total revenue" && "border-primary/25 bg-success-subtle")}>
-            <dt className="text-sm font-medium text-muted-foreground">{title}</dt>
-            <dd className="break-words text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</dd>
-            <dd className="text-xs text-muted-foreground">
-              {change === null ? "No data for the previous period" : (
-                <><span className={cn("font-semibold tabular-nums", change > 0 && "text-primary", change < 0 && "text-destructive")}>
-                  {percentage.format(change / 100)}
-                </span> vs previous {days} {days === 1 ? "day" : "days"}</>
-              )}
-            </dd>
-          </div>
-        ))}
-        <div className="min-w-0 space-y-1 rounded-surface border border-border bg-card p-4">
-          <dt className="text-sm font-medium text-muted-foreground">Average rating</dt>
-          <dd className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
-            {report.averageRating === null ? "—" : <>{rating.format(report.averageRating)} <span className="text-sm text-muted-foreground">/ 5</span></>}
-          </dd>
-          <dd className="text-xs text-muted-foreground">{count.format(report.feedbackCount)} {report.feedbackCount === 1 ? "review" : "reviews"}</dd>
-        </div>
-      </dl>
+    <div className="min-w-0 space-y-4" data-sales-report>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile label="Total revenue" value={formatINR(report.revenue)} icon={IndianRupee} featured
+          change={report.change.revenue === null ? undefined : report.change.revenue / 100}
+          comparison="vs previous period" detail={report.change.revenue === null ? "No previous data" : undefined} />
+        <KpiTile label="Paid orders" value={count.format(report.orders)} icon={ReceiptText}
+          change={report.change.orders === null ? undefined : report.change.orders / 100}
+          comparison="vs previous period" detail={report.change.orders === null ? "No previous data" : undefined} />
+        <KpiTile label="Average order value" value={report.orders ? formatINR(report.averageOrderValue) : "—"} icon={ChartNoAxesCombined}
+          change={!report.orders || report.change.averageOrderValue === null ? undefined : report.change.averageOrderValue / 100}
+          comparison="vs previous period"
+          detail={report.change.averageOrderValue === null ? "No previous data" : !report.orders ? "No paid orders" : undefined} />
+        <KpiTile label="Average rating" value={report.averageRating === null ? "—" : `${rating.format(report.averageRating)} / 5`} icon={Star}
+          change={ratingChange} comparison="vs previous period"
+          detail={<>{count.format(report.feedbackCount)} {report.feedbackCount === 1 ? "review" : "reviews"}
+            {!report.previousRating && <span className="block">No previous data</span>}
+          </>} />
+      </div>
       {report.orders ? (
         <>
           <SalesCharts dailyRevenue={report.dailyRevenue} hourlyOrders={report.hourlyOrders} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <RankedItems title="Top selling items" items={report.topItems} />
+            {!!report.bottomItems.length && <RankedItems title="Bottom selling items" items={report.bottomItems} />}
+          </div>
           <Card aria-label="Category revenue share" className="min-w-0 space-y-4 p-4 sm:p-5">
             <div>
               <h2 className="text-panel">Category revenue share</h2>
@@ -106,11 +124,7 @@ export async function SalesReportContent({ restaurantId, period }: { restaurantI
               </ul>
             ) : <p className="text-sm text-muted-foreground">No item revenue recorded.</p>}
           </Card>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <ItemSalesTable title="Top 5 by units sold" items={report.topItems} />
-            <ItemSalesTable title="Bottom 5 by units sold" items={report.bottomItems} />
-          </div>
-          <ItemSalesTable title="Item sales and estimated profit" items={report.items} full />
+          <ItemSalesTable title="Item sales and estimated profit" items={report.items} />
         </>
       ) : <EmptyState title="No paid orders in this period" description="Choose another date range to view sales." />}
     </div>
@@ -120,7 +134,7 @@ export async function SalesReportContent({ restaurantId, period }: { restaurantI
 export function SalesReportLoading() {
   return (
     <div role="status" aria-label="Loading sales report" className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((position) => <Skeleton key={position} className="h-24 rounded-surface border border-border" />)}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">

@@ -19,7 +19,7 @@ test("computes period changes and fills missing days and hours in the sales repo
   const query = vi.fn()
     .mockResolvedValueOnce([{
       revenue: new Prisma.Decimal("230"), orders: BigInt(5), previousRevenue: new Prisma.Decimal("100"), previousOrders: BigInt(4),
-      averageRating: new Prisma.Decimal("4.5"), feedbackCount: BigInt(2),
+      averageRating: new Prisma.Decimal("4.5"), previousRating: new Prisma.Decimal("4"), feedbackCount: BigInt(2),
       daily: [{ day: "2026-03-02", revenue: "130" }, { day: "2026-03-05", revenue: "100" }],
       hourly: [{ hour: 13, orders: 2 }, { hour: 19, orders: 3 }],
     }])
@@ -31,7 +31,7 @@ test("computes period changes and fills missing days and hours in the sales repo
 
   const report = await getSalesReport("restaurant", period, { $queryRaw: query } as unknown as Prisma.TransactionClient);
   expect(report).toMatchObject({
-    revenue: 230, orders: 5, averageOrderValue: 46, averageRating: 4.5, feedbackCount: 2,
+    revenue: 230, orders: 5, averageOrderValue: 46, averageRating: 4.5, previousRating: 4, feedbackCount: 2,
     change: { revenue: 130, orders: 25, averageOrderValue: 84 },
   });
   expect(report.dailyRevenue).toEqual([0, 130, 0, 0, 100].map((revenue, index) => ({
@@ -49,12 +49,12 @@ test("reports no percentage change or average ticket when there is no comparison
   const query = vi.fn()
     .mockResolvedValueOnce([{
       revenue: new Prisma.Decimal(0), orders: BigInt(0), previousRevenue: new Prisma.Decimal(0), previousOrders: BigInt(0),
-      averageRating: null, feedbackCount: BigInt(0), daily: [], hourly: [],
+      averageRating: null, previousRating: null, feedbackCount: BigInt(0), daily: [], hourly: [],
     }])
     .mockResolvedValueOnce([{ items: [], categories: [] }]);
   const report = await getSalesReport("restaurant", period, { $queryRaw: query } as unknown as Prisma.TransactionClient);
   expect(report).toMatchObject({
-    averageOrderValue: 0, averageRating: null, change: { revenue: null, orders: null, averageOrderValue: null },
+    averageOrderValue: 0, averageRating: null, previousRating: null, change: { revenue: null, orders: null, averageOrderValue: null },
     dailyRevenue: [{ date: Date.UTC(2026, 2, 1), revenue: 0 }],
   });
 });

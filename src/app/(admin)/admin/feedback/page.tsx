@@ -3,7 +3,11 @@ import { orderChoices } from "@/lib/order-item-display";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
 import Form from "next/form";
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { CircleAlert, Download, MessageSquare, Star, ThumbsDown, ThumbsUp } from "lucide-react";
+import { AdminFeatureSlots } from "@/components/admin/admin-feature-slots";
+import { AdminTable } from "@/components/admin/admin-table";
+import { KpiTile } from "@/components/admin/kpi-tile";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FeedbackCharts } from "@/components/admin/feedback-charts";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -14,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatAdminOrderDate } from "@/lib/admin-orders";
 import { getAdminRestaurant } from "@/lib/admin-restaurant";
-import { getReportPeriod } from "@/lib/report-period";
+import { formatReportRange, getReportPeriod } from "@/lib/report-period";
 import { cn } from "@/lib/utils";
 import { getFeedbackOverview, getFeedbackPage } from "@/services/feedback-admin.service";
 import { parseFeedbackQuery } from "@/validations/admin-feedback";
@@ -48,16 +52,15 @@ export default async function FeedbackPage({ searchParams }: {
     return `${feedbackPath}?${params}`;
   }
 
-  const metrics = overview ? [
-    { label: "Average rating", value: overview.average === null ? "—" : `${score.format(overview.average)} / 5` },
-    { label: "Total reviews", value: count.format(overview.total) },
-    { label: "4–5 star reviews", value: overview.positiveShare === null ? "—" : percent.format(overview.positiveShare) },
-    { label: "1–2 star reviews", value: count.format(overview.low) },
-  ] : [];
+  const reviewChange = overview?.previousTotal
+    ? (overview.total - overview.previousTotal) / overview.previousTotal : undefined;
+  const exportRows = list?.reviews.length ? [
+    ["Table", "Comment", "Rating", "Date and time (IST)"],
+    ...list.reviews.map((review) => [review.tableNumber, review.comment ?? "", review.rating, formatAdminOrderDate(review.timestamp)]),
+  ].map((row) => row.map(csvCell).join(",")).join("\r\n") : null;
 
   return (
     <>
-      <AdminPageHeader title="Feedback" restaurantName={restaurant.name} />
       <Card className="p-4" aria-label="Feedback filters">
         <Form action={feedbackPath} className="flex flex-wrap items-end gap-3 [&_input[type=date]]:h-10 [&_input[type=date]]:text-sm"
           key={`${filters.tab}:${filters.rating}:${filters.commentsOnly}:${period.from}:${period.to}`}>
@@ -84,25 +87,38 @@ export default async function FeedbackPage({ searchParams }: {
             <input type="checkbox" name="comments" value="1" defaultChecked={filters.commentsOnly} className="size-4 accent-primary" />
             With comments only
           </label>
-          <Button type="submit" variant="secondary" className="h-10">Apply filters</Button>
+          <Button type="submit" variant="outline" className="h-10">Apply filters</Button>
+          {exportRows && <AdminFeatureSlots slots={{ feedbackCsv: (
+            <Button asChild className="ml-auto">
+              <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(exportRows)}`}
+                download={`reviews-${period.from}-to-${period.to}-page-${list?.page}.csv`}
+                aria-label="Export reviews CSV for this page" title="Export reviews on this page">
+                <Download className="size-4" aria-hidden="true" /> Export reviews CSV
+              </a>
+            </Button>
+          ) }} />}
         </Form>
         {!filters.dates.success && <p role="alert" className="mt-3 text-sm text-destructive">{filters.dates.error.issues[0].message}</p>}
       </Card>
+      <AdminPageHeader title="Feedback" restaurantName={restaurant.name} description={formatReportRange(period)} />
       {overview && list && (
         <>
-          <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {metrics.map(({ label, value }) => (
-              <div key={label} className={cn("min-w-0 space-y-1 rounded-surface border border-border bg-card p-3 sm:p-4",
-                label === "Average rating" && "border-primary/25 bg-success-subtle")}>
-                <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-                <dd className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KpiTile label="Average rating" value={overview.average === null ? "—" : `${score.format(overview.average)} / 5`}
+              icon={Star} featured detail={overview.average !== null && <RatingStars rating={overview.average} showNumber={false} />} />
+            <KpiTile label="Total reviews" value={count.format(overview.total)} icon={MessageSquare}
+              change={reviewChange} comparison="vs previous period" />
+            <KpiTile label="Positive reviews" value={overview.positiveShare === null ? "—" : percent.format(overview.positiveShare)}
+              icon={ThumbsUp} detail={`${count.format(overview.positive)} reviews with 4 or 5 stars`} />
+            <KpiTile label="Critical reviews" value={count.format(overview.low)} icon={ThumbsDown}
+              detail={overview.low > 0 && <span className="inline-flex items-center gap-1 text-destructive">
+                <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" /> Action required
+              </span>} />
+          </div>
           {overview.total > 0 && <FeedbackCharts distribution={overview.distribution} weeks={overview.weeks} />}
-          <section className="space-y-4" aria-labelledby="feedback-reviews">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-panel" id="feedback-reviews">Reviews</h2>
+          <Card className="min-w-0 overflow-hidden" aria-labelledby="feedback-reviews">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
+              <h2 className="text-panel" id="feedback-reviews">Recent comments and actionable feedback</h2>
               <nav aria-label="Review views" className="inline-flex flex-wrap gap-1 rounded-control bg-muted p-1">
                 {(["all", "attention"] as const).map((tab) => (
                   <Button key={tab} asChild variant={tab === filters.tab ? "default" : "outline"} className="h-9 border-0">
@@ -114,40 +130,40 @@ export default async function FeedbackPage({ searchParams }: {
               </nav>
             </div>
             {list.reviews.length ? (
-              <ul className="grid gap-3">
-                {list.reviews.map((review) => (
-                  <li key={review.id}>
-                    <Card className={cn("space-y-2 px-4 py-3", review.rating <= 2 && "border-l-2 border-l-warning bg-warning-subtle")}>
-                      <header className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-0.5">
-                            {Array.from({ length: 5 }, (_, index) => (
-                              <Star key={index} aria-hidden="true" className={cn("size-4",
-                                index < review.rating ? "fill-warning text-warning" : "text-muted-foreground")} />
-                            ))}
-                          </span>
-                          <h3 className="font-semibold">Table {review.tableNumber}</h3>
-                          {review.rating <= 2 && <StatusBadge tone="warning" label="Low rating" />}
-                        </div>
-                        <time dateTime={review.timestamp} className="text-sm text-muted-foreground">{formatAdminOrderDate(review.timestamp)}</time>
-                      </header>
-                      {review.comment?.trim() && <p className="max-w-copy whitespace-pre-wrap wrap-break-word text-sm">{review.comment}</p>}
-                      {review.items.length > 0 && <ul aria-label="Items ordered" className="flex flex-wrap gap-2 text-sm">
-                        {review.items.map((item) => (
-                          <li key={item.id} className="wrap-break-word rounded-detail border border-border bg-card px-2 py-0.5">
-                            {item.quantity} × {item.name}
-                            <span className="block text-muted-foreground">{orderChoices(item.variantName, item.selectedOptions)}</span>
-                          </li>
-                        ))}
-                      </ul>}
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+              <AdminTable aria-label="Recent comments and actionable feedback" stacked>
+                <TableHeader><TableRow>
+                  <TableHead>Table</TableHead><TableHead>Comment</TableHead><TableHead>Rating</TableHead><TableHead>Date and time</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {list.reviews.map((review) => (
+                    <TableRow key={review.id} className={cn(review.rating <= 2 && "bg-danger-subtle/40")}>
+                      <TableCell className="whitespace-nowrap font-semibold">Table {review.tableNumber}</TableCell>
+                      <TableCell className="w-full max-md:w-auto">
+                        <p className="max-w-copy whitespace-pre-wrap wrap-break-word">{review.comment?.trim() || "No comment"}</p>
+                        {review.items.length > 0 && <details className="mt-1 text-xs text-muted-foreground">
+                          <summary className="w-fit cursor-pointer rounded-detail py-1">Items ordered</summary>
+                          <ul className="space-y-1 py-1">
+                            {review.items.map((item) => <li key={item.id}>
+                              {item.quantity} × {item.name} <span>{orderChoices(item.variantName, item.selectedOptions)}</span>
+                            </li>)}
+                          </ul>
+                        </details>}
+                      </TableCell>
+                      <TableCell>
+                        <RatingStars rating={review.rating} />
+                        {review.rating <= 2 && <StatusBadge tone="danger" label="Low rating" className="mt-1 whitespace-nowrap" />}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        <time dateTime={review.timestamp}>{formatAdminOrderDate(review.timestamp)}</time>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </AdminTable>
             ) : <EmptyState title={overview.total ? "No matching reviews" : "No reviews in this period"}
               description={overview.total ? "Try changing the review filters." : "Choose another date range to view feedback."} />}
             {list.pages > 1 && (
-              <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Review pagination">
+              <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4" aria-label="Review pagination">
                 <p className="text-sm text-muted-foreground">Page {list.page} of {list.pages} · {count.format(list.total)} reviews</p>
                 <div className="flex gap-2">
                   {list.page > 1 && <Button asChild variant="outline"><Link href={href(filters.tab, list.page - 1)}>Previous</Link></Button>}
@@ -155,9 +171,29 @@ export default async function FeedbackPage({ searchParams }: {
                 </div>
               </nav>
             )}
-          </section>
+          </Card>
         </>
       )}
     </>
   );
+}
+
+function RatingStars({ rating, showNumber = true }: { rating: number; showNumber?: boolean }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
+      <span aria-hidden="true" className="flex gap-0.5">
+        {Array.from({ length: 5 }, (_, index) => (
+          <Star key={index} className={cn("size-3.5",
+            index < Math.round(rating) ? "fill-primary text-primary" : "text-muted-foreground")} />
+        ))}
+      </span>
+      {showNumber && <span className="whitespace-nowrap tabular-nums">{score.format(rating)} / 5</span>}
+    </span>
+  );
+}
+
+function csvCell(value: string | number) {
+  const text = String(value);
+  const safe = typeof value === "string" && /^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@])/u.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
 }

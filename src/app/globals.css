@@ -149,16 +149,34 @@ body:has(.admin-shell) [data-button-variant="destructive"] {
   color: var(--primary-foreground);
 }
 
-@keyframes admin-order-arrival {
-  from { box-shadow: inset 0 0 0 2px var(--accent); }
-  to { box-shadow: inset 0 0 0 2px transparent; }
-}
-
 @media print {
   body:has(.admin-shell) {
     color-scheme: light;
     background: white;
     color: black;
+  }
+
+  body:has([data-sales-report]) {
+    --background: white;
+    --card: white;
+    --foreground: #171b21;
+    --muted: #edf0f3;
+    --muted-foreground: #465260;
+    --primary: #795914;
+    --success: #225746;
+    --destructive: #a62b3b;
+    --warning-subtle: #fbf5e7;
+    --border: #a1aab3;
+  }
+
+  [data-sales-report] section:not(:has(table)) {
+    break-inside: avoid;
+  }
+
+  [data-sales-report] section:has(table),
+  [data-sales-report] [role="region"] {
+    max-height: none;
+    overflow: visible;
   }
 }
 

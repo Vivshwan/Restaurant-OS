@@ -1,8 +1,12 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-export function Table({ className, containerClassName, ...props }: ComponentProps<"table"> & { containerClassName?: string }) {
-  return <div className={cn("w-full min-w-0 overflow-x-auto", containerClassName)}><table className={cn("w-full text-sm", className)} {...props} /></div>;
+export function Table({ className, containerProps, ...props }: ComponentProps<"table"> & { containerProps?: ComponentProps<"div"> }) {
+  return (
+    <div {...containerProps} className={cn("w-full min-w-0 overflow-x-auto", containerProps?.className)}>
+      <table className={cn("w-full text-sm", className)} {...props} />
+    </div>
+  );
 }
 
 export function TableHeader(props: ComponentProps<"thead">) {

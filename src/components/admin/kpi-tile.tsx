@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 const changeFormat = new Intl.NumberFormat("en-IN", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
 
-export function KpiTile({ label, value, detail, icon: Icon, change, sparkline, featured = false }: {
+export function KpiTile({ label, value, detail, icon: Icon, change, comparison = "vs yesterday", sparkline, featured = false }: {
   label: string; value: ReactNode; detail?: ReactNode; icon?: LucideIcon;
-  change?: number; sparkline?: readonly number[]; featured?: boolean;
+  change?: number; comparison?: string; sparkline?: readonly number[]; featured?: boolean;
 }) {
   const ChangeIcon = change === undefined || change === 0 ? ArrowRight : change > 0 ? ArrowUpRight : ArrowDownRight;
   const color = !change ? "text-muted-foreground" : change > 0 ? "text-success" : "text-destructive";
@@ -16,7 +16,7 @@ export function KpiTile({ label, value, detail, icon: Icon, change, sparkline, f
   const range = values ? Math.max(...values) - min || 1 : 1;
 
   return (
-    <Card className={cn("relative min-h-26 p-4", featured && "border-primary/55 bg-warning-subtle")}>
+    <Card className={cn("relative min-h-26 min-w-0 p-4", featured && "border-primary/65 bg-warning-subtle")}>
       <dl className="grid gap-1.5">
         <dt className="flex items-start justify-between gap-2 text-sm text-muted-foreground">
           {label}{Icon && <Icon aria-hidden="true" className={cn("size-4 shrink-0", featured ? "text-primary" : "text-muted-foreground")} />}
@@ -25,7 +25,7 @@ export function KpiTile({ label, value, detail, icon: Icon, change, sparkline, f
         {detail && <dd className="wrap-break-word text-xs text-muted-foreground">{detail}</dd>}
         {change !== undefined && (
           <dd className={cn("flex flex-wrap items-center gap-1 text-xs", color)}>
-            <ChangeIcon aria-hidden="true" className="size-3.5" /> {changeFormat.format(change)} vs yesterday
+            <ChangeIcon aria-hidden="true" className="size-3.5" /> {changeFormat.format(change)} {comparison}
           </dd>
         )}
       </dl>
