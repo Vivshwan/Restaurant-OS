@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AdminPageHeader } from "@/components/admin/admin-shell";
 import { MenuManager } from "@/components/admin/menu-manager";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -17,10 +16,5 @@ export default async function AdminMenuPage() {
     getInventoryOptions(restaurant.id),
     getAdminModifierGroups(restaurant.id),
   ]);
-  return (
-    <>
-      <AdminPageHeader title="Menu" restaurantName={restaurant.name} />
-      <MenuManager categories={categories} inventory={inventory} groups={groups} />
-    </>
-  );
+  return <MenuManager restaurantName={restaurant.name} categories={categories} inventory={inventory} groups={groups} />;
 }

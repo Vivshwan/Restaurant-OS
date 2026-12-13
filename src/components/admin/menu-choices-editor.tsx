@@ -1,10 +1,12 @@
 "use client";
 
+import { Settings2 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ConfirmArchive } from "@/components/admin/confirm-archive";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { FormError } from "@/components/admin/form-error";
 import { EditorButtons, type EditorProps } from "@/components/admin/menu-editor";
+import { MenuListTable } from "@/components/admin/menu-list-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Price } from "@/components/shared/price";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -15,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { TableCell, TableRow } from "@/components/ui/table";
 import type { AdminMenuItem, AdminModifierGroup } from "@/services/menu-admin.service";
 import { modifierLimits } from "@/validations/order";
 
@@ -164,8 +167,8 @@ export function ModifierGroupsManager({ groups, ...editor }: EditorProps & { gro
         const { minimum, maximum } = modifierLimits(group);
         const activeOptions = group.options.filter(({ isArchived }) => !isArchived);
         return (
-          <Card key={group.id} className="space-y-3 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
+          <Card key={group.id} className="overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-2 p-4">
               <div className="min-w-0">
                 <h2 className="wrap-break-word text-panel">{group.name}</h2>
                 <p className="text-sm text-muted-foreground">
@@ -183,25 +186,26 @@ export function ModifierGroupsManager({ groups, ...editor }: EditorProps & { gro
               </div>
             </div>
             {activeOptions.length ? (
-              <ul className="divide-y divide-border border-t border-border">
+              <MenuListTable label={group.name + " options"} columns={["Option", "Price adjustment", "Status", "Actions"]}>
                 {activeOptions.map((option) => (
-                  <li key={option.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="wrap-break-word font-medium">{option.name}</span><Price amount={Number(option.priceDelta)} />
-                      <StatusBadge label={option.isVeg ? "Veg" : "Non-veg"} tone={option.isVeg ? "success" : "neutral"} />
+                  <TableRow key={option.id}>
+                    <TableCell className="wrap-break-word font-medium">{option.name}</TableCell>
+                    <TableCell><Price amount={Number(option.priceDelta)} /></TableCell>
+                    <TableCell><div className="flex flex-wrap gap-1.5">
+                      <StatusBadge label={option.isVeg ? "Vegetarian" : "Non-vegetarian"} tone={option.isVeg ? "success" : "danger"} />
                       {!option.isAvailable && <StatusBadge label="Unavailable" tone="neutral" />}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
+                    </div></TableCell>
+                    <TableCell><div className="flex flex-wrap gap-2 md:justify-end">
                       <ModifierOptionEditor option={option} group={group} {...editor} />
                       <ConfirmArchive label="Archive option" title={`Archive option ${option.name}?`}
                         description={`Customers will no longer be able to choose this option in ${group.name}. Past orders retain their selections.`}
                         pending={editor.pending} onConfirm={() => editor.submit({ action: "archiveModifierOption", groupId: group.id, id: option.id })} />
                       <DeleteOption group={group} option={option} {...editor} />
-                    </div>
-                  </li>
+                    </div></TableCell>
+                  </TableRow>
                 ))}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">No active options. Add an option or restore one from Archived.</p>}
+              </MenuListTable>
+            ) : <p className="px-4 pb-4 text-sm text-muted-foreground">No active options. Add an option or restore one from Archived.</p>}
           </Card>
         );
       })}
@@ -235,34 +239,34 @@ export function ArchivedModifiers({ groups, ...editor }: EditorProps & { groups:
     .map((option) => ({ group, option })));
   return (
     <>
-      {archivedGroups.length > 0 && <Card className="space-y-3 p-4">
-        <h2 className="text-panel">Modifier groups</h2>
-        <ul className="divide-y divide-border">
-          {archivedGroups.map((group) => <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-            <span className="wrap-break-word font-medium">{group.name}</span>
-            <div className="flex flex-wrap gap-2">
+      {archivedGroups.length > 0 && <Card className="overflow-hidden">
+        <h2 className="p-4 text-panel">Modifier groups</h2>
+        <MenuListTable label="Archived modifier groups" columns={["Group", "Actions"]}>
+          {archivedGroups.map((group) => <TableRow key={group.id}>
+            <TableCell className="wrap-break-word font-medium">{group.name}</TableCell>
+            <TableCell><div className="flex flex-wrap gap-2 md:justify-end">
               <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore group ${group.name}`}
                 onClick={() => void editor.submit({ action: "restoreModifierGroup", id: group.id })}>Restore</Button>
               <DeleteGroup group={group} {...editor} />
-            </div>
-          </li>)}
-        </ul>
+            </div></TableCell>
+          </TableRow>)}
+        </MenuListTable>
       </Card>}
-      {archivedOptions.length > 0 && <Card className="space-y-3 p-4">
-        <h2 className="text-panel">Modifier options</h2>
-        <ul className="divide-y divide-border">
-          {archivedOptions.map(({ group, option }) => <li key={option.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-            <div className="min-w-0">
+      {archivedOptions.length > 0 && <Card className="overflow-hidden">
+        <h2 className="p-4 text-panel">Modifier options</h2>
+        <MenuListTable label="Archived modifier options" columns={["Option", "Actions"]}>
+          {archivedOptions.map(({ group, option }) => <TableRow key={option.id}>
+            <TableCell>
               <p className="wrap-break-word font-medium">{option.name}</p>
               <p className="text-sm text-muted-foreground">{group.name}{group.isArchived && " · Group is archived"}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
+            </TableCell>
+            <TableCell><div className="flex flex-wrap gap-2 md:justify-end">
               <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore option ${option.name}`}
                 onClick={() => void editor.submit({ action: "restoreModifierOption", groupId: group.id, id: option.id })}>Restore</Button>
               <DeleteOption group={group} option={option} {...editor} />
-            </div>
-          </li>)}
-        </ul>
+            </div></TableCell>
+          </TableRow>)}
+        </MenuListTable>
       </Card>}
     </>
   );
@@ -274,7 +278,7 @@ export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { i
   return (
     <Dialog onOpenChange={(open) => { if (open) setError(null); }}>
       <DialogTrigger asChild><Button type="button" variant="outline" className="h-9" disabled={editor.pending}
-        aria-label={`Manage choices for ${item.name}`}>Choices</Button></DialogTrigger>
+        aria-label={`Manage choices for ${item.name}`}><Settings2 aria-hidden="true" className="size-3.5" />Choices</Button></DialogTrigger>
       <DialogContent>
         <DialogTitle className="pr-6 text-panel">Choices for {item.name}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">Manage sizes and the modifier groups customers see when ordering this item.</DialogDescription>

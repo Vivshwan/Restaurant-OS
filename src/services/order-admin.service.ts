@@ -2,7 +2,7 @@ import "server-only";
 import { OrderStatus, PaymentStatus, Prisma, TableStatus } from "@/generated/prisma/client";
 import { AdminMutationError } from "@/lib/admin-mutation";
 import { activeOrderStatuses } from "@/lib/admin-orders";
-import { displayOrderItem, orderItemDisplayQuery as orderItems } from "@/lib/order-item-display";
+import { displayOrderItem, orderItemDisplayQuery as orderItems, orderOptionNames } from "@/lib/order-item-display";
 import { maskReceiptPhone } from "@/lib/receipt-format";
 import { prisma } from "@/lib/prisma";
 import { reportTimeZone } from "@/lib/report-period";
@@ -36,12 +36,42 @@ export async function getActiveAdminOrders(restaurantId: string) {
   const orders = await prisma.order.findMany({
     where: { restaurantId, status: activeStatuses },
     orderBy: earliestFirst,
-    select: { ...orderSummary, items: { ...orderItems, where: { menuItem: { restaurantId } } } },
+    select: queueOrderSelect(restaurantId),
   });
-  return orders.map((order) => ({ ...serializeOrder(order), items: order.items.map(displayOrderItem) }));
+  return orders.map(serializeQueueOrder);
 }
 
 export type ActiveAdminOrder = Awaited<ReturnType<typeof getActiveAdminOrders>>[number];
+
+function queueOrderSelect(restaurantId: string) {
+  return {
+    ...orderSummary,
+    items: { ...orderItems, where: { menuItem: { restaurantId } } },
+    payments: {
+      where: { status: PaymentStatus.PAID }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: 1, select: { provider: true, amount: true },
+    },
+  } satisfies Prisma.OrderSelect;
+}
+
+function serializeQueueOrder(order: Prisma.OrderGetPayload<{ select: ReturnType<typeof queueOrderSelect> }>) {
+  const payment = order.payments[0];
+  return {
+    ...serializeOrder(order),
+    items: order.items.map((item) => ({
+      ...displayOrderItem(item), size: item.variantName, options: orderOptionNames(item.selectedOptions),
+    })),
+    payment: payment ? { provider: payment.provider, amount: payment.amount.toFixed(2) } : null,
+  };
+}
+
+export async function getRecentCompletedOrders(restaurantId: string) {
+  const orders = await prisma.order.findMany({
+    where: { restaurantId, status: OrderStatus.COMPLETED }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 6,
+    select: queueOrderSelect(restaurantId),
+  });
+  return orders.map(serializeQueueOrder);
+}
 
 export async function getAdminTableActivity(restaurantId: string) {
   const tables = await prisma.table.findMany({

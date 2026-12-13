@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export const adminPollIntervalMs = 5000;
+
 export function useAdminPolling<T>(
   path: string, initialData: T, { onUpdate, immediate = false }: { onUpdate?: (data: T) => void; immediate?: boolean } = {},
 ) {
@@ -44,7 +46,7 @@ export function useAdminPolling<T>(
 
   useEffect(() => {
     const firstPoll = immediate ? window.setTimeout(refresh, 0) : undefined;
-    const timer = window.setInterval(() => { if (!pending.current) refresh(); }, 5000);
+    const timer = window.setInterval(() => { if (!pending.current) refresh(); }, adminPollIntervalMs);
     return () => {
       window.clearTimeout(firstPoll);
       window.clearInterval(timer);

@@ -1,5 +1,6 @@
 "use client";
 
+import { ImagePlus, Pencil, Plus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
@@ -50,9 +51,10 @@ export function CategoryEditor({ category, nextSortOrder, pending, submit }: Edi
   return (
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant={category ? "outline" : "default"} disabled={pending}
+        <Button type="button" variant="outline" disabled={pending}
           className={category ? "h-9" : undefined} aria-label={category ? `Edit category ${category.name}` : undefined}>
-          {category ? "Edit" : "Add category"}
+          {category ? <Pencil aria-hidden="true" className="size-3.5" /> : <Plus aria-hidden="true" className="size-4" />}
+          {category ? "Edit category" : "Add category"}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -135,7 +137,7 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
     }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={`${action} for ${item.name}`}>
-          {action}
+          <ImagePlus aria-hidden="true" className="size-3.5" />{action}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -178,11 +180,12 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
   );
 }
 
-export function MenuItemEditor({ item, categoryId, categories, inventory, pending, submit }: EditorProps & {
+export function MenuItemEditor({ item, categoryId, categories, inventory, pending, submit, primaryAction = false }: EditorProps & {
   item?: AdminMenuItem;
   categoryId: string;
   categories: CategoryOption[];
   inventory: InventoryOption[];
+  primaryAction?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,8 +209,10 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
   return (
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={item ? `Edit item ${item.name}` : undefined}>
-          {item ? "Edit" : "Add item"}
+        <Button type="button" variant={primaryAction ? "default" : "outline"} className={primaryAction ? undefined : "h-9"}
+          disabled={pending} aria-label={item ? `Edit item ${item.name}` : undefined}>
+          {item ? <Pencil aria-hidden="true" className="size-3.5" /> : <Plus aria-hidden="true" className="size-4" />}
+          {item ? "Edit" : primaryAction ? "Add menu item" : "Add item"}
         </Button>
       </DialogTrigger>
       <DialogContent>

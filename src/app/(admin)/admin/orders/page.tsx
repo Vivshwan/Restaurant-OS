@@ -1,57 +1,72 @@
-import type { Metadata } from "next";
-import { AdminPageHeader } from "@/components/admin/admin-shell";
-import Link from "next/link";
+﻿import type { Metadata } from "next";
+import { AdminTable } from "@/components/admin/admin-table";
 import { LiveOrderBoard } from "@/components/admin/live-order-board";
+import { OrderDetailDrawer } from "@/components/admin/order-detail-drawer";
+import { OrderReceiptActions } from "@/components/admin/order-receipt-actions";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Price } from "@/components/shared/price";
-import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
-import { formatAdminOrderDate } from "@/lib/admin-orders";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAdminRestaurant } from "@/lib/admin-restaurant";
-import { adminReceiptPath } from "@/lib/receipt-links";
-import { getActiveAdminOrders, getAdminOrderHistory } from "@/services/order-admin.service";
+import { getActiveAdminOrders, getAdminOrderDetail, getRecentCompletedOrders } from "@/services/order-admin.service";
+import { orderHistoryFiltersSchema } from "@/validations/order-admin";
 
 export const metadata: Metadata = { title: "Orders" };
 
-export default async function AdminOrdersPage() {
+function paymentLabel(provider?: string) {
+  if (provider === "cash") return "Paid at counter";
+  if (provider === "razorpay") return "Paid online";
+  return provider ? "Paid" : "Unpaid";
+}
+
+export default async function AdminOrdersPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const restaurant = await getAdminRestaurant();
   if (!restaurant) return <><PageHeader title="Orders" /><EmptyState title="No restaurant assigned" description="Use an admin account assigned to a restaurant." /></>;
-  const [orders, completed] = await Promise.all([
+  const { order: requestedOrderId } = orderHistoryFiltersSchema.parse(await searchParams);
+  const [orders, completed, detail] = await Promise.all([
     getActiveAdminOrders(restaurant.id),
-    getAdminOrderHistory(restaurant.id, { status: "COMPLETED", page: 1 }),
+    getRecentCompletedOrders(restaurant.id),
+    requestedOrderId ? getAdminOrderDetail(restaurant.id, requestedOrderId) : null,
   ]);
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <AdminPageHeader title="Orders" restaurantName={restaurant.name} />
-        <Button asChild variant="outline"><Link href="/admin/orders/history">Order history</Link></Button>
-      </div>
-      <LiveOrderBoard initialOrders={orders} />
+      <LiveOrderBoard initialOrders={orders} completed={completed} restaurantName={restaurant.name} />
       <section aria-labelledby="completed-orders" className="space-y-3">
-        <h2 id="completed-orders" className="text-panel">Recent completed orders</h2>
-        {completed.orders.length ? (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {completed.orders.slice(0, 6).map((order) => (
-              <Card key={order.id} className="space-y-3 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h3 className="font-semibold">Table {order.tableNumber}</h3>
-                  <Price amount={Number(order.total)} />
-                </div>
-                <p className="wrap-break-word text-sm text-muted-foreground">{order.customerName}</p>
-                <time className="text-meta text-muted-foreground" dateTime={order.createdAt}>
-                  {formatAdminOrderDate(order.createdAt)}
-                </time>
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline"><Link href={adminReceiptPath(order.id)} prefetch={false}>Print receipt</Link></Button>
-                  <Button asChild variant="outline"><a href={`${adminReceiptPath(order.id)}/pdf`}>Download PDF</a></Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : <EmptyState title="No completed orders" />}
+        <h2 id="completed-orders" className="text-panel">Recent completed transactions</h2>
+        {completed.length ? (
+          <Card className="overflow-hidden">
+            <AdminTable stacked aria-labelledby="completed-orders">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Table</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead className="text-right">Receipt</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {completed.map((order) => (
+                  <TableRow key={order.id}>
+                    <TableCell className="font-semibold">Table {String(order.tableNumber).padStart(2, "0")}</TableCell>
+                    <TableCell><Price amount={Number(order.payment?.amount ?? order.total)} /></TableCell>
+                    <TableCell><StatusBadge label={paymentLabel(order.payment?.provider)} tone={order.payment ? "success" : "warning"} /></TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2 md:justify-end"><OrderReceiptActions orderId={order.id} /></div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </AdminTable>
+          </Card>
+        ) : <EmptyState title="No completed transactions" />}
       </section>
+      {detail && <OrderDetailDrawer key={detail.id} order={detail} closeHref="/admin/orders" triggerId={"live-order-" + detail.id} />}
+      {requestedOrderId && !detail && <EmptyState title="Order unavailable" description="The order may no longer be available for this restaurant." />}
     </>
   );
 }

@@ -13,12 +13,15 @@ export const orderItemDisplayQuery = {
 
 const optionName = z.object({ name: z.string().min(1) });
 
-export function orderChoices(variantName: string | null | undefined, selectedOptions: unknown) {
-  const names = Array.isArray(selectedOptions) ? selectedOptions.flatMap((value) => {
+export function orderOptionNames(selectedOptions: unknown) {
+  return Array.isArray(selectedOptions) ? selectedOptions.flatMap((value) => {
     const option = optionName.safeParse(value);
     return option.success ? [option.data.name] : [];
   }) : [];
-  return [variantName, names.join(", ")].filter(Boolean).join(" · ");
+}
+
+export function orderChoices(variantName: string | null | undefined, selectedOptions: unknown) {
+  return [variantName, orderOptionNames(selectedOptions).join(", ")].filter(Boolean).join(" · ");
 }
 
 export function displayOrderItem(item: Prisma.OrderItemGetPayload<{ select: typeof orderItemDisplaySelect }>) {

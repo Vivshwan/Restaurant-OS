@@ -12,7 +12,9 @@ import type { AdminOrderDetail } from "@/services/order-admin.service";
 
 const providerNames: Record<string, string> = { cash: "Cash", razorpay: "Razorpay" };
 
-export function OrderDetailDrawer({ order, closeHref }: { order: AdminOrderDetail; closeHref: string }) {
+export function OrderDetailDrawer({ order, closeHref, triggerId = `history-order-${order.id}` }: {
+  order: AdminOrderDetail; closeHref: string; triggerId?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
 
@@ -24,7 +26,7 @@ export function OrderDetailDrawer({ order, closeHref }: { order: AdminOrderDetai
       <SheetContent className="max-w-lg"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          document.getElementById(`history-order-${order.id}`)?.focus();
+          document.getElementById(triggerId)?.focus();
         }}>
         <SheetHeader>
           <SheetTitle>Order details</SheetTitle>
