@@ -1,67 +1,139 @@
-import { CreditCard, QrCode, Star, Utensils } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight, CreditCard, QrCode, Sparkles, Star, Utensils } from "lucide-react";
 import Link from "next/link";
+import { DishImage } from "@/components/customer/dish-image";
+import { HomeHeroImage } from "@/components/shared/home-hero-image";
 import { LogoutButton } from "@/components/shared/logout-button";
-import { PublicShell } from "@/components/shared/public-shell";
+import { Price } from "@/components/shared/price";
+import { HomeShell, homeWidth } from "@/components/shared/home-shell";
 import { Button } from "@/components/ui/button";
+import { brand } from "@/config/brand";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { logServerError } from "@/lib/server-log";
+import { getMenu } from "@/services/menu.service";
 
 const orderingSteps = [
-  { icon: QrCode, title: "Scan the table QR", description: "Open your phone camera and scan the code at your table to see the menu." },
-  { icon: Utensils, title: "Place your order", description: "Pick your dishes, add any notes, and send your order to the kitchen." },
-  { icon: CreditCard, title: "Pay when ready", description: "Pay from your phone or ask to settle at the counter." },
-  { icon: Star, title: "Rate your visit", description: "Leave a quick rating and tell the restaurant how it went." },
+  { icon: QrCode, title: "Scan the table QR", description: "Scan the code at your table with your phone camera." },
+  { icon: Utensils, title: "Place your order", description: "Browse the menu, customise your dish, and send your order to the kitchen." },
+  { icon: CreditCard, title: "Pay when ready", description: "Pay securely online with UPI, card or netbanking when you are ready." },
+  { icon: Star, title: "Rate your visit", description: "Tell us how your meal went." },
 ];
 
+async function getHomeRestaurant() {
+  try {
+    return await prisma.restaurant.findFirst({
+      where: { name: brand.name },
+      orderBy: { id: "asc" },
+      select: { id: true, address: true, phone: true },
+    });
+  } catch (cause) {
+    logServerError("Could not load home restaurant", cause);
+    return null;
+  }
+}
+
+async function getHomeDishes(restaurantId: string) {
+  const menu = await getMenu(restaurantId).catch((cause) => {
+    logServerError("Could not load home menu", cause);
+    return [];
+  });
+  const availableItems = menu.flatMap(({ items }) => items.filter(({ isAvailable }) => isAvailable));
+  const available = new Map(availableItems.map((item) => [item.id, item]));
+  if (!available.size) return { title: "On the menu", items: [] };
+
+  const ranked = await prisma.orderItem.groupBy({
+    by: ["menuItemId"],
+    where: {
+      menuItemId: { in: [...available.keys()] },
+      order: { restaurantId, status: "COMPLETED", payments: { some: { status: "PAID" } } },
+    },
+    _sum: { quantity: true },
+    orderBy: [{ _sum: { quantity: "desc" } }, { menuItemId: "asc" }],
+    take: 6,
+  }).catch((cause) => {
+    logServerError("Could not rank home dishes", cause);
+    return [];
+  });
+
+  if (!ranked.length) return { title: "On the menu", items: availableItems.slice(0, 6) };
+  return {
+    title: "Popular dishes",
+    items: ranked.flatMap(({ menuItemId }) => available.get(menuItemId) ?? []),
+  };
+}
+
 export default async function HomePage() {
-  const user = (await auth())?.user;
+  const [session, restaurant] = await Promise.all([auth(), getHomeRestaurant()]);
+  const user = session?.user;
   const isAdmin = user?.role === "ADMIN";
+  const dishes = restaurant ? await getHomeDishes(restaurant.id) : null;
 
   return (
-    <PublicShell accountAction={user ? <LogoutButton /> : undefined}>
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-        <section className="grid items-center gap-7 py-9 sm:gap-10 sm:py-12 lg:grid-cols-2 lg:gap-14 lg:py-14">
+    <HomeShell restaurant={restaurant} isAdmin={isAdmin} accountAction={user ? <LogoutButton /> : undefined}>
+      <main id="main-content" tabIndex={-1} className={homeWidth}>
+        <section aria-labelledby="home-heading" className="home-hero grid items-center gap-8 py-9 sm:gap-10 sm:py-12 lg:grid-cols-2 lg:gap-[4vw] lg:py-[3.5vw]">
           <div className="min-w-0">
-            <h1 className="max-w-[13ch] font-display text-display text-primary sm:text-[3.5rem] sm:leading-[1.12] xl:text-[4.5rem]">
-              Good food, right to your table.
-            </h1>
-            <p className="mt-4 max-w-[42ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
-              {isAdmin
-                ? "See what’s on order and keep table service moving from your dashboard."
-                : "Browse the menu, order from your seat, and get back to the good company."}
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-border bg-warning-subtle px-3 py-1.5 text-xs font-semibold text-primary">
+              <Sparkles aria-hidden="true" className="size-3.5" />Contactless dining
             </p>
-            <Button asChild className="mt-5 sm:mt-7">
-              {isAdmin
-                ? <Link href="/admin/dashboard">Open dashboard</Link>
-                : <a href="#view-menu">View menu</a>}
-            </Button>
+            <h1 id="home-heading" className="mt-4 font-display text-[clamp(2.55rem,4.9vw,5.9rem)] leading-[0.98] font-medium tracking-[-0.025em]">
+              <span className="block text-primary">Good food, right</span>{" "}
+              <span className="block">to your table.</span>
+            </h1>
+            <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-muted-foreground sm:mt-5 lg:text-lg">
+              Browse the menu, order from your seat, and get back to the good company.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
+              <Button asChild>
+                {isAdmin ? (
+                  <Link href="/admin/dashboard">Open dashboard <ArrowRight aria-hidden="true" className="size-4" /></Link>
+                ) : (
+                  <a href="#view-menu">View menu <ArrowRight aria-hidden="true" className="size-4" /></a>
+                )}
+              </Button>
+              <Button asChild variant="outline"><a href="#view-menu">Learn more</a></Button>
+            </div>
           </div>
-          <div className="landing-photo relative aspect-[1.65] overflow-hidden rounded-surface bg-muted lg:aspect-[1.38]">
-            <Image
-              src="/images/landing-table.webp"
-              alt="A server sets a plate of grilled paneer, greens, and lime on a table beside naan."
-              fill
-              preload
-              sizes="(min-width: 1280px) 565px, (min-width: 1024px) 46vw, (min-width: 640px) calc(100vw - 4rem), calc(100vw - 2.5rem)"
-              className="object-cover object-[center_57%]"
-            />
-          </div>
+          <HomeHeroImage />
         </section>
-        <section aria-labelledby="view-menu" className="border-t border-border py-7 sm:py-9">
-          <h2 id="view-menu" tabIndex={-1} className="w-fit scroll-mt-5 rounded-detail font-display text-section text-primary">How ordering works</h2>
-          <ol className="mt-4 grid gap-x-7 sm:grid-cols-2 lg:grid-cols-4">
+
+        <section aria-labelledby="view-menu" className="border-t border-border py-8 sm:py-10 lg:py-12">
+          <h2 id="view-menu" tabIndex={-1} className="w-fit scroll-mt-24 rounded-detail font-display text-section sm:text-[2rem]">
+            How ordering works
+          </h2>
+          <ol className="mt-4 grid list-none gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 lg:gap-5" role="list">
             {orderingSteps.map(({ icon: Icon, title, description }) => (
-              <li key={title} className="flex min-w-0 gap-3 border-b border-border py-3.5 last:border-b-0 sm:nth-last-2:border-b-0 lg:border-b-0">
-                <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div>
-                  <h3 className="text-sm font-semibold">{title}</h3>
-                  <p className="mt-1 max-w-copy text-sm text-muted-foreground">{description}</p>
-                </div>
+              <li key={title} className="min-w-0 rounded-surface border border-border bg-card p-4 lg:p-5">
+                <span aria-hidden="true" className="grid size-11 place-items-center rounded-control border border-control-border bg-warning-subtle text-primary">
+                  <Icon className="size-5" strokeWidth={1.6} />
+                </span>
+                <h3 className="mt-3 text-base font-semibold">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
               </li>
             ))}
           </ol>
         </section>
+
+        {!!dishes?.items.length && (
+          <section aria-labelledby="home-dishes" className="border-t border-border py-8 sm:py-10 lg:py-12">
+            <h2 id="home-dishes" className="font-display text-section sm:text-[2rem]">{dishes.title}</h2>
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+              {dishes.items.map((item) => (
+                <li key={item.id} className="min-w-0 overflow-hidden rounded-surface border border-border bg-card">
+                  <DishImage src={item.imageUrl} landscape />
+                  <div className="space-y-1.5 p-3 sm:p-4">
+                    <span className="inline-block rounded-detail bg-warning-subtle px-2 py-1 text-xs font-medium wrap-break-word text-primary">
+                      {item.badge || (item.isVeg ? "Vegetarian" : "Non-vegetarian")}
+                    </span>
+                    <h3 className="wrap-break-word text-base leading-tight font-semibold">{item.name}</h3>
+                    <p className="text-sm font-semibold text-primary">{!!item.variants.length && "From "}<Price amount={item.fromPrice} /></p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
-    </PublicShell>
+    </HomeShell>
   );
 }
