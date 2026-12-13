@@ -113,6 +113,36 @@
   font-family: var(--font-instrument-sans), system-ui, sans-serif;
 }
 
+.guest-theme {
+  color-scheme: dark;
+  --ring: var(--primary);
+  --warning: var(--primary);
+  accent-color: var(--primary);
+}
+
+.guest-theme [data-button-variant="default"],
+.guest-theme [data-button-variant="primary"] {
+  background: var(--guest-action);
+}
+
+.guest-theme :is([data-button-variant="default"], [data-button-variant="primary"]):not(.guest-choice) {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.guest-theme :is([data-button-variant="default"], [data-button-variant="primary"]):hover:enabled {
+  background: var(--primary);
+}
+
+.guest-theme :is([data-button-variant="secondary"], [data-button-variant="outline"]) {
+  color: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guest-welcome {
+    animation: landing-reveal 200ms ease-out both;
+  }
+}
+
 .restaurant-toaster [data-sonner-toast][data-styled="true"] {
   box-shadow: var(--shadow-overlay);
   animation: none;

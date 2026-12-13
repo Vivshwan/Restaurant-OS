@@ -1,11 +1,13 @@
 "use client";
 
-import { ShoppingBag, X } from "lucide-react";
+import { ArrowRight, ShoppingCart, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/customer/bill-totals";
+import { GuestTheme } from "@/components/customer/guest-theme";
 import { PhoneVerification } from "@/components/customer/phone-verification";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
+import { tableLabel } from "@/components/customer/table-chip";
 import { VerifiedPhone } from "@/components/customer/verified-phone";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Loader } from "@/components/shared/loader";
@@ -23,6 +25,7 @@ type CartCheckoutProps = {
   cart: CartStore;
   restaurantId: string;
   tableId: string;
+  tableNumber: number;
   taxPercent: number;
   profile: CheckoutProfile;
   items: CartItem[];
@@ -32,7 +35,7 @@ type CartCheckoutProps = {
 };
 
 export function CartCheckout({
-  cart, restaurantId, tableId, taxPercent, profile, items, availableLines, editableItems, onEdit,
+  cart, restaurantId, tableId, tableNumber, taxPercent, profile, items, availableLines, editableItems, onEdit,
 }: CartCheckoutProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
@@ -111,19 +114,21 @@ export function CartCheckout({
   return (
     <>
       {totals.itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-8">
+        <GuestTheme className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-3xl border-t border-border px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6">
           <Button type="button" onClick={() => dialog.current?.showModal()}
-            className="mx-auto flex h-auto min-h-14 w-full max-w-2xl flex-wrap justify-between gap-1.5 px-4 py-3 text-left"
+            className="flex h-auto min-h-14 w-full justify-between gap-2 px-3 py-2 text-left"
           >
-            <span className="flex items-center gap-2">
-              <ShoppingBag aria-hidden="true" className="size-4" />
-              View cart
+            <span className="flex min-w-0 items-center gap-2">
+              <ShoppingCart aria-hidden="true" className="size-5 shrink-0" />
+              <span>View cart · {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"} · <Price amount={totals.total} />
+                <span className="block text-xs font-normal">{tableLabel(tableNumber)}</span>
+              </span>
             </span>
-            <span className="text-right">
-              {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"} · <Price amount={totals.total} />
+            <span className="flex shrink-0 items-center gap-1 text-xs">
+              Proceed <ArrowRight aria-hidden="true" className="size-4" />
             </span>
           </Button>
-        </div>
+        </GuestTheme>
       )}
 
       <dialog

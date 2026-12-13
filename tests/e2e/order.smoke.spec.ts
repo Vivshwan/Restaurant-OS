@@ -14,29 +14,48 @@ test("a phone-verified order from the seeded table appears on the admin board", 
   const phone = process.env.E2E_OTP_PHONE;
   test.skip(!phone, "Use a test number you control and start the seeded app with mock OTP and demo code display.");
   const guestName = `Smoke ${randomUUID().slice(0, 8)}`;
-  const itemName = "Garlic Bread";
+  const itemName = "Bruschetta";
   const adminContext = await browser.newContext({ baseURL });
   let orderId: string | undefined;
   let adminSignedIn = false;
 
   try {
     await page.goto(tablePath);
-    await page.getByRole("button", { name: `Add ${itemName}`, exact: true }).click();
+    const add = page.getByRole("button", { name: `Add ${itemName}`, exact: true });
+    const entry = page.getByRole("button", { name: "Send verification code" });
+    await expect(add.or(entry)).toBeVisible();
+
+    async function enterCode(send: typeof entry) {
+      await page.getByLabel("Mobile number").fill(phone!);
+      await send.click();
+      const demo = page.getByText(/^Demo mode: your code is \d{6}/);
+      await expect(demo).toBeVisible();
+      const code = /\b\d{6}\b/.exec(await demo.innerText())?.[0];
+      if (!code) throw new Error("The test server did not display a demo code.");
+      await page.getByLabel("Six-digit verification code").fill(code);
+    }
+
+    const verifyAtEntry = await entry.isVisible();
+    if (verifyAtEntry) {
+      await enterCode(entry);
+      await page.getByRole("button", { name: "Verify and view menu" }).click();
+      await expect(page).toHaveURL((url) => url.pathname === tablePath);
+    }
+
+    await add.click();
     await page.getByRole("button", { name: /View cart/ }).click();
     const cart = page.getByRole("dialog", { name: "Your cart" });
     await cart.getByLabel("Name (optional)").fill(guestName);
-    await cart.getByRole("button", { name: "Place order", exact: true }).click();
-    const verification = page.getByRole("dialog", { name: "Verify your phone" });
-    await verification.getByLabel("Mobile number").fill(phone!);
-    await verification.getByRole("button", { name: "Send code" }).click();
-    const demo = verification.getByText(/^Demo mode: your code is \d{6}/);
-    await expect(demo).toBeVisible();
-    const code = /\b\d{6}\b/.exec(await demo.innerText())?.[0];
-    if (!code) throw new Error("The test server did not display a demo code.");
-    await verification.getByLabel("Six-digit verification code").fill(code);
+    let submit = cart.getByRole("button", { name: "Place order", exact: true });
+    if (!verifyAtEntry) {
+      await submit.click();
+      const verification = page.getByRole("dialog", { name: "Verify your phone" });
+      await enterCode(verification.getByRole("button", { name: "Send code" }));
+      submit = verification.getByRole("button", { name: "Verify and place order" });
+    }
     const [submission] = await Promise.all([
       page.waitForResponse((response) => new URL(response.url()).pathname === "/api/orders" && response.request().method() === "POST"),
-      verification.getByRole("button", { name: "Verify and place order" }).click(),
+      submit.click(),
     ]);
     expect(submission.ok()).toBe(true);
     const result: { data?: { orderId?: string } } = await submission.json();

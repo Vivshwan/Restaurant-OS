@@ -48,7 +48,7 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
 
   return (
     <dialog ref={dialog} aria-labelledby={headingId} onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg overflow-hidden rounded-t-overlay border border-border bg-card p-0 text-foreground shadow-overlay backdrop:bg-scrim sm:inset-y-0 sm:my-auto sm:h-fit sm:w-[calc(100%-2rem)] sm:rounded-overlay">
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg overflow-hidden rounded-t-overlay border border-control-border bg-card p-0 text-foreground shadow-overlay backdrop:bg-scrim sm:inset-y-0 sm:my-auto sm:h-fit sm:w-[calc(100%-2rem)] sm:rounded-overlay">
       <form onSubmit={save} className="flex max-h-[90dvh] flex-col">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-2.5">
           <h2 id={headingId} className="font-display text-section text-primary">{item.name}</h2>
@@ -64,7 +64,7 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
               <div className="flex flex-wrap gap-2">
                 {item.variants.map((size) => (
                   <Button key={size.id} type="button" variant={variantId === size.id ? "default" : "outline"}
-                    aria-pressed={variantId === size.id} disabled={!size.isAvailable}
+                    aria-pressed={variantId === size.id} disabled={!size.isAvailable} className="guest-choice rounded-full"
                     onClick={() => { setVariantId(size.id); setSaveError(null); }}>
                     {size.name} <Price amount={size.price} />{!size.isAvailable && " · Unavailable"}
                   </Button>
@@ -93,7 +93,7 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
                     return (
                       <Button type="button" key={option.id} variant={selected ? "default" : "outline"}
                         aria-pressed={selected} disabled={!selected && (!option.isAvailable || maximum === 0 || (group.selectionType === "MULTIPLE" && count >= maximum))}
-                        className="h-auto min-h-11 whitespace-normal"
+                        className="guest-choice h-auto min-h-11 rounded-full whitespace-normal"
                         onClick={() => {
                           setOptionIds((ids) => selected ? ids.filter((id) => id !== option.id) :
                             [...ids.filter((id) => group.selectionType !== "SINGLE" || !groupIds.has(id)), option.id]);

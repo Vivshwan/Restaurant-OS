@@ -1,5 +1,32 @@
 # Restaurant-OS design system
 
+## The Corner Table guest entry and menu
+
+The welcome and menu use dark navy-charcoal surfaces, warm gold and off-white text. Scope this palette to the entry and menu, including the cart launcher and item customizer. The existing checkout and other routes retain their current theme.
+
+| Role | Color | Text on its intended surface |
+| --- | --- | --- |
+| Page | `#101419` | Off-white `#F1EEE6` |
+| Panel | `#151C24` | Off-white `#F1EEE6` |
+| Raised control | `#202934` | Blue-grey `#B4BDC7` |
+| Gold action | `#D7AE46` | Ink `#19160D` |
+| Gold heading and outline | `#E3BD62` | On dark surfaces or chip surface `#342B1B` |
+| Veg | `#80D8A2` | On `#19352A` with a leaf icon |
+| Non-veg and errors | `#FFA39A` | On `#3C2528` with a drumstick icon for dishes |
+| Focus and control edge | `#E3BD62` and `#907544` | Visible against dark surfaces |
+
+Use Newsreader for the restaurant wordmark and display headings and Instrument Sans for the body and controls. Load both via `next/font/google`. Prices use tabular numerals. Use at least 12 px text and 44 px controls. Use a 2 px offset focus ring, textual status labels, and a single motion-safe entrance on the welcome page.
+
+The palette checks use WCAG relative luminance. Off-white on the page and card measures 15.94:1 and 14.80:1. Blue-grey on the raised control measures 7.73:1. Gold on the card measures 9.58:1. Dark text on the gold action measures 8.63:1. Veg and non-veg markers measure 7.74:1 and 7.37:1 on their chip surfaces. The control edge measures 3.37:1 against the raised control.
+
+Use 4 px corners on badges, 8 px on buttons and inputs, 12 px on cards and photos, and 16 px on modal surfaces. Category chips are pills. Use a thin gold hairline on cards and reserve a low gold glow for primary actions.
+
+The welcome page puts the table number above the banner and verification form. The menu keeps search and category navigation above a single column of dish cards. Each card has a reserved square image slot, a dietary marker, the current price, and an action. The fixed cart launcher appears after a dish is added. The item customizer retains size, extras, notes, quantity, and the live total.
+
+Use database restaurant, table, and dish data. Offers and ratings require a feature switch and real data. Missing brand and dish media use designed fallbacks.
+
+`PHONE_VERIFICATION_AT` defaults to `entry`. Set it to `checkout` to show the menu first and verify the guest when they place an order.
+
 ## Plan
 
 ### Light palette

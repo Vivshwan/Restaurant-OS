@@ -27,5 +27,5 @@ export function Button({
   className, variant, asChild = false, ...props
 }: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Component = asChild ? Slot : "button";
-  return <Component className={cn(buttonVariants({ variant }), className)} {...props} />;
+  return <Component data-button-variant={variant ?? "default"} className={cn(buttonVariants({ variant }), className)} {...props} />;
 }

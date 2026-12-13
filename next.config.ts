@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from "next/constants";
 import { getEnv } from "./src/lib/env";
+import { dishImagePath } from "./src/lib/dish-image";
 import { menuImageHosts } from "./src/lib/menu-image-hosts";
 
 const config: NextConfig = {
@@ -9,6 +10,7 @@ const config: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
   outputFileTracingIncludes: { "/**/receipt/pdf": ["./public/fonts/noto-sans-*.woff"] },
   images: {
+    localPatterns: [{ pathname: "**", search: "" }, { pathname: `${dishImagePath}*` }],
     remotePatterns: menuImageHosts.map((hostname) => ({ protocol: "https", hostname, port: "" })),
   },
   async headers() {
