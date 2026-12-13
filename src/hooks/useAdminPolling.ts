@@ -7,6 +7,7 @@ export function useAdminPolling<T>(
 ) {
   const [data, setData] = useState(initialData);
   const [failed, setFailed] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const pending = useRef<AbortController | null>(null);
 
   const refresh = useCallback(() => {
@@ -29,6 +30,7 @@ export function useAdminPolling<T>(
         if (request.signal.aborted) return;
         setData(result.data);
         setFailed(false);
+        setLastSyncedAt(Date.now());
         onUpdate?.(result.data);
       } catch {
         if (!request.signal.aborted) setFailed(true);
@@ -51,5 +53,5 @@ export function useAdminPolling<T>(
     };
   }, [refresh, immediate]);
 
-  return { data, failed, refresh };
+  return { data, failed, refresh, lastSyncedAt };
 }

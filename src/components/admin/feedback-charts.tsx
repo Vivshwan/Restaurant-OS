@@ -30,7 +30,7 @@ export function FeedbackCharts({ distribution, weeks }: Pick<Overview, "distribu
               <YAxis allowDecimals={false} width={36} tickLine={false} axisLine={false} tick={chartAxis} />
               <Tooltip contentStyle={chartTooltip} formatter={(value) => [value, "Reviews"]} labelFormatter={(rating) => `${rating} ${Number(rating) === 1 ? "star" : "stars"}`}
                 cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="count" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+              <Bar dataKey="count" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
                 <LabelList dataKey="count" position="top" fill="var(--foreground)" fontSize={12} />
               </Bar>
             </BarChart>

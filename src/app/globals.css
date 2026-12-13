@@ -120,6 +120,43 @@
   accent-color: var(--primary);
 }
 
+body:has(.admin-shell) {
+  color-scheme: dark;
+  --background: #101419;
+  --foreground: #f1eee6;
+  --card: #151c24;
+  --muted: #202934;
+  --muted-foreground: #b4bdc7;
+  --border: #303b48;
+  --control-border: #738194;
+  --primary: #e3bd62;
+  --primary-foreground: #19160d;
+  --accent: #9dcaff;
+  --ring: #e3bd62;
+  --success: #80d8a2;
+  --warning: #f1c772;
+  --destructive: #ffa39a;
+  --success-subtle: #19352a;
+  --warning-subtle: #342b1b;
+  --danger-subtle: #3c2528;
+  --info-subtle: #1c3045;
+  --scrim: #080b10d4;
+  --shadow-overlay: 0 12px 32px #080b1090;
+  accent-color: var(--primary);
+}
+
+body:has(.admin-shell) [data-button-variant="destructive"] {
+  color: var(--primary-foreground);
+}
+
+@media print {
+  body:has(.admin-shell) {
+    color-scheme: light;
+    background: white;
+    color: black;
+  }
+}
+
 .guest-theme [data-button-variant="default"],
 .guest-theme [data-button-variant="primary"] {
   background: var(--guest-action);

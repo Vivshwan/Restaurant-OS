@@ -63,7 +63,7 @@ export function SalesCharts({ dailyRevenue, hourlyOrders }: Pick<SalesReport, "d
               <YAxis width={36} allowDecimals={false} tickLine={false} axisLine={false} tick={chartAxis} />
               <Tooltip contentStyle={chartTooltip} formatter={(value) => [value, "Orders"]} labelFormatter={(label) => `${hourLabel(Number(label))} IST`}
                 cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="orders" fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+              <Bar dataKey="orders" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

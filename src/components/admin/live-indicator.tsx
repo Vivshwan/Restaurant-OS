@@ -1,0 +1,28 @@
+"use client";
+
+import { CircleDot, CloudOff, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+
+export function LiveIndicator({ lastSyncedAt, failed }: { lastSyncedAt: number | null; failed: boolean }) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const Icon = failed ? CloudOff : lastSyncedAt === null ? RefreshCw : CircleDot;
+  const age = lastSyncedAt === null ? 0 : Math.max(0, Math.floor(((now ?? lastSyncedAt) - lastSyncedAt) / 1000));
+  return (
+    <span className={cn("inline-flex min-h-7 min-w-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium tabular-nums",
+      failed ? "bg-danger-subtle text-destructive" : lastSyncedAt === null ? "bg-muted text-muted-foreground" : "bg-success-subtle text-success")}>
+      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      <span>{failed ? "Sync paused" : lastSyncedAt === null ? "Syncing" : "Live"}</span>
+      {lastSyncedAt !== null && <>
+        <span className="hidden sm:inline">· synced {age}s ago</span>
+        {!failed && <span className="sm:hidden"><span className="sr-only">synced </span>· {age}s<span className="sr-only"> ago</span></span>}
+      </>}
+    </span>
+  );
+}

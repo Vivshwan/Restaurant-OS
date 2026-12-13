@@ -5,7 +5,7 @@ export const adminSections = {
   menu: "Menu",
   inventory: "Inventory",
   reports: "Reports",
-  insights: "Insights",
+  insights: "AI Insights",
   feedback: "Feedback",
 } as const;
 

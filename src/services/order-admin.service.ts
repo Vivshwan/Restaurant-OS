@@ -5,7 +5,10 @@ import { activeOrderStatuses } from "@/lib/admin-orders";
 import { displayOrderItem, orderItemDisplayQuery as orderItems } from "@/lib/order-item-display";
 import { maskReceiptPhone } from "@/lib/receipt-format";
 import { prisma } from "@/lib/prisma";
+import { reportTimeZone } from "@/lib/report-period";
+import { getAdminInventory } from "@/services/inventory-admin.service";
 import { deductOrderStock, lockRestaurantStock } from "@/services/inventory-stock.service";
+import { utcTimestamp } from "@/services/report.service";
 import type { OrderHistoryFilters } from "@/validations/order-admin";
 
 const activeStatuses = { in: [...activeOrderStatuses] };
@@ -49,17 +52,26 @@ export async function getAdminTableActivity(restaurantId: string) {
       orders: {
         where: { restaurantId, status: activeStatuses },
         orderBy: earliestFirst,
-        select: { id: true, total: true },
+        select: {
+          id: true, total: true, status: true,
+          payments: { where: { status: PaymentStatus.PAID }, take: 1, select: { id: true } },
+          items: { select: { quantity: true } },
+        },
       },
     },
   });
-  return tables.map(({ orders, ...table }) => ({
-    ...table,
-    activeTotal: orders.length
-      ? orders.reduce((total, order) => total.plus(order.total), new Prisma.Decimal(0)).toFixed(2)
-      : null,
-    orders: orders.map(({ id, total }) => ({ id, total: total.toFixed(2) })),
-  }));
+  return tables.map(({ orders, ...table }) => {
+    const unpaid = orders.filter(({ payments }) => payments.length === 0);
+    return {
+      ...table,
+      activeTotal: unpaid.length
+        ? unpaid.reduce((total, order) => total.plus(order.total), new Prisma.Decimal(0)).toFixed(2)
+        : null,
+      activeItemCount: unpaid.reduce((count, order) => count + order.items.reduce((units, item) => units + item.quantity, 0), 0),
+      awaitingPayment: unpaid.some(({ status }) => status === OrderStatus.SERVED),
+      orders: orders.map(({ id, total }) => ({ id, total: total.toFixed(2) })),
+    };
+  });
 }
 
 export type AdminTableActivity = Awaited<ReturnType<typeof getAdminTableActivity>>[number];
@@ -212,16 +224,69 @@ export async function getAdminOrderDetail(restaurantId: string, orderId: string)
 export type AdminOrderDetail = NonNullable<Awaited<ReturnType<typeof getAdminOrderDetail>>>;
 
 export async function getAdminDashboardSummary(restaurantId: string) {
-  const today = businessDate.format(new Date());
-  const day = { gte: startOfBusinessDay(today), lt: endOfBusinessDay(today) };
-  const [orders, paid, activeOrders, occupiedTables] = await Promise.all([
+  const now = new Date();
+  const today = businessDate.format(now);
+  const start = startOfBusinessDay(today);
+  const end = endOfBusinessDay(today);
+  const yesterday = new Date(start.getTime() - dayLength);
+  const day = { gte: start, lt: end };
+  const [orders, previousOrders, sales, paidOrdersToday, activeOrders, tables, inventory, feedback, recent] = await Promise.all([
     prisma.order.count({ where: { restaurantId, createdAt: day } }),
-    // The payment flow updates this timestamp when a payment becomes paid.
-    prisma.payment.aggregate({
-      where: { order: { restaurantId }, status: PaymentStatus.PAID, updatedAt: day }, _sum: { amount: true },
-    }),
+    prisma.order.count({ where: { restaurantId, createdAt: { gte: yesterday, lt: start } } }),
+    prisma.$queryRaw<{ hour: number; current: boolean; revenue: Prisma.Decimal }[]>`
+      SELECT
+        EXTRACT(hour FROM timezone(${reportTimeZone}, p."updatedAt" AT TIME ZONE 'UTC'))::int AS hour,
+        p."updatedAt" >= ${utcTimestamp(start)} AS current,
+        SUM(p.amount) AS revenue
+      FROM "Payment" p
+      JOIN "Order" o ON o.id = p."orderId"
+      WHERE o."restaurantId" = ${restaurantId}
+        AND p.status = 'PAID'
+        AND p."updatedAt" >= ${utcTimestamp(yesterday)}
+        AND p."updatedAt" < ${utcTimestamp(end)}
+      GROUP BY 1, 2
+    `,
+    prisma.order.count({ where: { restaurantId, payments: { some: { status: PaymentStatus.PAID, updatedAt: day } } } }),
     prisma.order.count({ where: { restaurantId, status: activeStatuses } }),
-    prisma.table.count({ where: { restaurantId, status: { not: TableStatus.FREE } } }),
+    getAdminTableActivity(restaurantId),
+    getAdminInventory(restaurantId),
+    prisma.feedback.aggregate({
+      where: { order: { restaurantId }, createdAt: day }, _avg: { rating: true }, _count: { rating: true },
+    }),
+    prisma.order.findMany({
+      where: { restaurantId },
+      orderBy: latestFirst,
+      take: 6,
+      select: {
+        id: true, status: true, createdAt: true, table: { select: { number: true } },
+        _count: { select: { items: true } },
+        items: {
+          ...orderItems,
+          where: { menuItem: { restaurantId } },
+          take: 3,
+          select: { itemName: true, quantity: true, menuItem: { select: { name: true } } },
+        },
+      },
+    }),
   ]);
-  return { orders, revenue: paid._sum.amount?.toNumber() ?? 0, activeOrders, occupiedTables };
+  const todaySales = sales.filter((bucket) => bucket.current);
+  const priorSales = sales.filter((bucket) => !bucket.current);
+  const sumRevenue = (buckets: typeof sales) => buckets.reduce((sum, bucket) => sum.plus(bucket.revenue), new Prisma.Decimal(0));
+  const revenue = sumRevenue(todaySales);
+  const amountsByHour = new Map(todaySales.map(({ hour, revenue }) => [hour, revenue.toNumber()]));
+  const elapsedHour = Math.max(Math.floor((now.getTime() - start.getTime()) / 3600000), ...amountsByHour.keys());
+  const hourlyRevenue = Array.from({ length: elapsedHour + 1 }, (_, hour) => ({ hour, revenue: amountsByHour.get(hour) ?? 0 }));
+
+  return {
+    date: now.toISOString(), orders, previousOrders, revenue: revenue.toNumber(), previousRevenue: sumRevenue(priorSales).toNumber(),
+    paidOrdersToday, averageTicket: paidOrdersToday ? revenue.div(paidOrdersToday).toDecimalPlaces(2).toNumber() : null,
+    activeOrders, tables, hourlyRevenue, hasSales: todaySales.length > 0,
+    lowStock: inventory.filter(({ status }) => status !== "OK").map(({ name }) => name),
+    averageRating: feedback._avg.rating, reviewCount: feedback._count.rating,
+    recent: recent.map((order) => ({
+      id: order.id, status: order.status, tableNumber: order.table.number, createdAt: order.createdAt.toISOString(),
+      items: order.items.map(({ itemName, quantity, menuItem }) => ({ name: itemName ?? menuItem.name, quantity })),
+      otherItems: Math.max(0, order._count.items - order.items.length),
+    })),
+  };
 }

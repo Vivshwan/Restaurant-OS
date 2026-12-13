@@ -27,6 +27,21 @@ Use database restaurant, table, and dish data. Offers and ratings require a feat
 
 `PHONE_VERIFICATION_AT` defaults to `entry`. Set it to `checkout` to show the menu first and verify the guest when they place an order.
 
+## The Corner Table admin
+
+The admin shell uses navy-charcoal surfaces with a gold outline on the current section. The page background is `#101419`, panels use `#151C24`, raised controls use `#202934`, hairlines use `#303B48`, and control edges use `#738194`. Use Newsreader for the wordmark and page titles and Instrument Sans for controls, dense rows and chart labels. Use a minimum of 12 px text and tabular numerals for counts and amounts. The sidebar expands at 1280 px, uses an icon rail from 768 px, and opens in a keyboard-accessible drawer below 768 px. Keep sticky table headers and horizontal overflow inside the table container.
+
+| Status | Text | Surface | Contrast |
+| --- | --- | --- | --- |
+| Active or successful | `#80D8A2` | `#19352A` | 7.74:1 |
+| Warning | `#F1C772` | `#342B1B` | 8.73:1 |
+| Critical | `#FFA39A` | `#3C2528` | 7.37:1 |
+| Information | `#9DCAFF` | `#1C3045` | 7.91:1 |
+
+Pair status text with line icons. Off-white on the panel measures 14.80:1, blue-grey secondary text on raised controls measures 7.73:1, and gold on the panel measures 9.58:1. Dark ink on primary gold measures 10.09:1. The control edge measures 3.71:1 against the raised surface. Use an offset gold focus outline. Charts use gold marks and a green area fill. Keep chart animation off so the chart can be read as soon as it renders.
+
+The Dashboard uses IST business-day boundaries. Count orders by placement time and revenue by when payments were recorded as paid. Average ticket uses distinct paid orders. Compare to yesterday only when the prior value provides a baseline. The shell reports the time of the last successful active-order poll, while the Dashboard refreshes its server summary every 15 seconds while visible. QR cards and receipts use black text on white when printed.
+
 ## Plan
 
 ### Light palette

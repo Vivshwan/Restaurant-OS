@@ -19,7 +19,9 @@ const icons = {
   feedback: MessageSquare,
 };
 
-export function AdminNavigation({ expanded, lowStock, onNavigate }: { expanded: boolean | null; lowStock: number; onNavigate?: () => void }) {
+export function AdminNavigation({ expanded, lowStock, activeOrders, onNavigate }: {
+  expanded: boolean | null; lowStock: number; activeOrders?: number; onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const labelClass = expanded === null ? "sr-only xl:not-sr-only" : !expanded ? "sr-only" : undefined;
   return (
@@ -32,11 +34,17 @@ export function AdminNavigation({ expanded, lowStock, onNavigate }: { expanded: 
           return (
             <li key={href}>
               <Link href={href} onClick={onNavigate} title={label} aria-current={active ? "page" : undefined} className={cn(
-                "relative flex min-h-10 items-center gap-2.5 rounded-control border-l-2 border-transparent px-3 text-sm font-medium",
-                active ? "border-primary bg-success-subtle font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                "relative flex min-h-10 items-center gap-2.5 rounded-control border border-transparent px-3 text-sm font-medium",
+                active ? "border-primary/80 bg-success-subtle font-semibold text-primary shadow-[inset_0_0_12px_#e3bd6217]" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}>
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                 <span className={labelClass}>{label}</span>
+                {segment === "orders" && activeOrders !== undefined && (
+                  <span className={cn("ml-auto rounded-full bg-warning-subtle px-1.5 text-xs font-semibold text-warning tabular-nums",
+                    expanded === null ? "absolute right-0 top-0 xl:static" : !expanded && "absolute right-0 top-0")}>
+                    {activeOrders}<span className="sr-only"> active orders</span>
+                  </span>
+                )}
                 {segment === "inventory" && lowStock > 0 && (
                   <span className={cn("ml-auto rounded-full bg-warning-subtle px-1.5 text-xs font-semibold text-warning tabular-nums",
                     expanded === null ? "absolute right-0 top-0 xl:static" : !expanded && "absolute right-0 top-0")}>

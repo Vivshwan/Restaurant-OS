@@ -1,24 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-export function ConfirmDelete({ title, description, pending, onConfirm, label = "Delete" }: {
+export function ConfirmDelete({ title, description, pending, onConfirm, label = "Delete", triggerIcon }: {
   title: string;
   description: string;
   pending: boolean;
   onConfirm: () => Promise<boolean>;
   label?: string;
+  triggerIcon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-9 text-destructive" disabled={pending} aria-label={title}>{label}</Button>
+        <Button type="button" variant="outline" className="h-9 text-destructive" disabled={pending} aria-label={title}>{triggerIcon}{label}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle className="pr-6 text-lg font-semibold">{title}</AlertDialogTitle>
