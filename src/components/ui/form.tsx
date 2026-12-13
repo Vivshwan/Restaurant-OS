@@ -49,11 +49,17 @@ export function FormLabel(props: ComponentProps<typeof Label>) {
 
 export function FormControl(props: ComponentProps<typeof Slot>) {
   const { id, messageId, error } = useFormField();
-  return <Slot {...props} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? messageId : undefined} />;
+  const descriptions = [props["aria-describedby"], error && messageId].filter(Boolean).join(" ");
+  return <Slot {...props} id={id} aria-invalid={Boolean(error)} aria-describedby={descriptions || undefined} />;
 }
 
-export function FormMessage() {
+export function FormMessage({ announce = false }: { announce?: boolean }) {
   const { messageId, error } = useFormField();
-  if (!error?.message) return null;
-  return <p id={messageId} className="text-sm text-destructive">{error.message}</p>;
+  if (!announce && !error?.message) return null;
+  return (
+    <p id={messageId} aria-live={announce ? "polite" : undefined}
+      className={cn("text-sm text-destructive", !error?.message && "sr-only")}>
+      {error?.message}
+    </p>
+  );
 }

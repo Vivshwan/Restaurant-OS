@@ -225,7 +225,8 @@ body:has(.admin-shell) [data-button-variant="destructive"] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-hero {
+  .home-hero,
+  .auth-card {
     animation: landing-reveal 220ms ease-out both;
   }
 }

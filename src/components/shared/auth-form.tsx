@@ -1,20 +1,21 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { ChevronRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound, type LucideIcon } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { HomeMark } from "@/components/shared/home-mark";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { loginSchema, signupSchema } from "@/validations/auth";
-import { Loader } from "./loader";
+import { brand } from "@/config/brand";
 
 const loginFormSchema = loginSchema.extend(signupSchema.pick({ name: true }).partial().shape);
 type AuthFields = z.input<typeof loginFormSchema>;
@@ -23,11 +24,14 @@ type AuthField = {
   label: string;
   type?: "email" | "password";
   autoComplete: string;
+  placeholder: string;
+  icon: LucideIcon;
 };
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const isSignup = mode === "signup";
+  const submissionInFlight = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const form = useForm<AuthFields>({
@@ -37,12 +41,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       : { email: "", password: "" },
   });
   const { isSubmitting } = form.formState;
-  const title = isSignup ? "Create account" : "Log in";
+  const submitLabel = isSignup ? "Create account" : "Log in";
 
   const fields: AuthField[] = [
-    ...(isSignup ? [{ name: "name", label: "Name", autoComplete: "name" } as const] : []),
-    { name: "email", label: "Email address", type: "email", autoComplete: "email" },
-    { name: "password", label: "Password", type: "password", autoComplete: isSignup ? "new-password" : "current-password" },
+    ...(isSignup ? [{ name: "name", label: "Name", autoComplete: "name", placeholder: "Enter your full name", icon: UserRound } as const] : []),
+    { name: "email", label: "Email address", type: "email", autoComplete: "email", placeholder: "Enter your email address", icon: Mail },
+    { name: "password", label: "Password", type: "password", autoComplete: isSignup ? "new-password" : "current-password",
+      placeholder: "Enter your password", icon: LockKeyhole },
   ];
 
   async function submit(values: AuthFields) {
@@ -81,66 +86,95 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="gap-2 px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-6">
-        <h1 className="font-display text-display text-primary">{title}</h1>
-        <CardDescription>
-          {isSignup ? "Set up your account for ordering at the table." : "Use your email address and password to continue."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4 px-5 pb-5 sm:px-8 sm:pb-6">
-        <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit(submit, () => setSubmitError(null))}
-            className="space-y-4" aria-busy={isSubmitting}>
-            {fields.map(({ name, label, type, autoComplete }) => (
-              <FormField key={name} control={form.control} name={name} render={({ field }) => (
+    <Card aria-labelledby="auth-heading" className="auth-card space-y-5 rounded-overlay border-control-border p-5 shadow-[0_0_42px_#d7ae461c] sm:p-7">
+      <header className="space-y-3">
+        <p className="flex items-center gap-2 text-sm text-primary">
+          <HomeMark className="size-6" />
+          <span>Restaurant-OS <span aria-hidden="true">·</span> {brand.name}</span>
+        </p>
+        <div className="space-y-1">
+          <h1 id="auth-heading" className="font-display text-[2.2rem] leading-tight font-semibold text-primary sm:text-[2.65rem]">
+            {isSignup ? "Create account" : "Welcome back"}
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            {isSignup ? "Set up your account for ordering at the table." : "Log in to your account."}
+          </p>
+        </div>
+      </header>
+      <Form {...form}>
+        <form noValidate
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (submissionInFlight.current) return;
+            submissionInFlight.current = true;
+            try {
+              await form.handleSubmit(submit, () => setSubmitError(null))(event);
+            } finally {
+              submissionInFlight.current = false;
+            }
+          }}
+          className="space-y-3.5"
+          aria-describedby={submitError ? "account-submit-error" : undefined}
+          aria-busy={isSubmitting}>
+          {fields.map(({ name, label, type, autoComplete, placeholder, icon: Icon }) => (
+            <FormField key={name} control={form.control} name={name} render={({ field }) => {
+              const isPassword = name === "password";
+              const hasPasswordHint = isSignup && isPassword;
+              return (
                 <FormItem className="gap-1.5">
-                  <FormLabel>{label}</FormLabel>
-                  {name === "password" ? (
-                    <div className="relative">
-                      <FormControl>
-                        <Input {...field} className="pr-24" type={passwordVisible ? "text" : "password"} autoComplete={autoComplete} required />
-                      </FormControl>
+                  <FormLabel className="text-sm text-primary">{label}</FormLabel>
+                  <div className="relative">
+                    <Icon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
+                    <FormControl aria-describedby={hasPasswordHint ? "signup-password-hint" : undefined}>
+                      <Input {...field}
+                        className={isPassword ? "bg-muted pr-22 pl-10" : "bg-muted pl-10"}
+                        type={isPassword && passwordVisible ? "text" : type ?? "text"}
+                        autoComplete={autoComplete} placeholder={placeholder} required />
+                    </FormControl>
+                    {isPassword && (
                       <Button
                         type="button"
                         variant="quiet"
                         className="absolute inset-y-0 right-0 gap-1.5 px-2.5 focus-visible:-outline-offset-2"
-                        onClick={() => setPasswordVisible(!passwordVisible)}
+                        onClick={() => setPasswordVisible((visible) => !visible)}
                         aria-label={passwordVisible ? "Hide password" : "Show password"}
+                        aria-pressed={passwordVisible}
                       >
-                        {passwordVisible
-                          ? <EyeOff className="size-4" aria-hidden="true" />
-                          : <Eye className="size-4" aria-hidden="true" />}
+                        {passwordVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                         {passwordVisible ? "Hide" : "Show"}
                       </Button>
-                    </div>
-                  ) : (
-                    <FormControl>
-                      <Input {...field} type={type ?? "text"} autoComplete={autoComplete} required />
-                    </FormControl>
+                    )}
+                  </div>
+                  {hasPasswordHint && (
+                    <p id="signup-password-hint" className="text-sm text-muted-foreground">Use at least 8 characters and at most 72 bytes.</p>
                   )}
-                  <FormMessage />
+                  <FormMessage announce />
                 </FormItem>
-              )} />
-            ))}
-            {submitError && (
-              <p id="account-submit-error" role="alert" className="flex items-start gap-2 rounded-control bg-danger-subtle px-3 py-2 text-sm text-destructive">
-                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                {submitError}
-              </p>
-            )}
-            <Button className="w-full" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? <Loader label={isSignup ? "Creating account" : "Logging in"} /> : title}
-            </Button>
-          </form>
-        </Form>
-        <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border pt-2 text-center text-sm text-muted-foreground">
-          {isSignup ? "Already have an account?" : "New to Restaurant-OS?"}
-          <Link className="inline-flex min-h-11 min-w-11 items-center rounded-control font-semibold text-accent underline underline-offset-4" href={isSignup ? "/login" : "/signup"}>
-            {isSignup ? "Log in" : "Create account"}
-          </Link>
-        </p>
-      </CardContent>
+              );
+            }} />
+          ))}
+          {submitError && (
+            <p id="account-submit-error" role="alert" className="flex items-start gap-2 rounded-control bg-danger-subtle px-3 py-2 text-sm text-destructive">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {submitError}
+            </p>
+          )}
+          <Button className="w-full" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <LoaderCircle className="size-4" aria-hidden="true" />
+                {isSignup ? "Creating account…" : "Logging in…"}
+              </>
+            ) : <>{submitLabel}<ChevronRight className="size-4" aria-hidden="true" /></>}
+          </Button>
+        </form>
+      </Form>
+      <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border pt-2 text-center text-sm text-muted-foreground">
+        {isSignup ? "Already have an account?" : "New here?"}
+        <Link className="inline-flex min-h-11 min-w-11 items-center rounded-control font-semibold text-primary underline underline-offset-4" href={isSignup ? "/login" : "/signup"}>
+          {isSignup ? "Log in" : "Create account"}
+        </Link>
+      </p>
     </Card>
   );
 }

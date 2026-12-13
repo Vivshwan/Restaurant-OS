@@ -7,6 +7,7 @@ export const brand = {
   welcomeBanner: "/images/brand/welcome-banner.webp",
   welcomeBannerFallback: "/images/brand/welcome-banner.png",
   heroDining: "/images/brand/hero-dining.webp",
+  authBackground: "/images/brand/auth-bg.webp",
   address: null as string | null,
   openingHours: null as string | null,
   contactPhone: null as string | null,
