@@ -37,6 +37,9 @@ enum StockMovementType {
   RESTOCK
   ORDER_DEDUCTION
   MANUAL_ADJUSTMENT
+  WASTAGE
+  STOCK_COUNT
+  CANCEL_RESTORE
 }
 
 enum AiInsightPeriodType {
@@ -148,6 +151,8 @@ model MenuItem {
   recipes          Recipe[]
   variants         MenuItemVariant[]
   modifierGroups   MenuItemModifierGroup[]
+  components       MenuItemComponent[]     @relation("Combo")
+  usedInCombos     MenuItemComponent[]     @relation("ComponentDish")
   createdAt        DateTime                @default(now())
   updatedAt        DateTime                @updatedAt
 
@@ -155,18 +160,21 @@ model MenuItem {
 }
 
 model MenuItemVariant {
-  id            String   @id @default(cuid())
-  menuItemId    String
-  menuItem      MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  name          String
-  price         Decimal  @db.Decimal(12, 2)
-  costPrice     Decimal? @db.Decimal(12, 2)
-  portionFactor Decimal  @default(1) @db.Decimal(12, 3)
-  isDefault     Boolean  @default(false)
-  isAvailable   Boolean  @default(true)
-  sortOrder     Int      @default(0)
+  id               String              @id @default(cuid())
+  menuItemId       String
+  menuItem         MenuItem            @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name             String
+  price            Decimal             @db.Decimal(12, 2)
+  costPrice        Decimal?            @db.Decimal(12, 2)
+  portionFactor    Decimal             @default(1) @db.Decimal(12, 3)
+  isDefault        Boolean             @default(false)
+  isAvailable      Boolean             @default(true)
+  stockUnavailable Boolean             @default(false)
+  sortOrder        Int                 @default(0)
+  usedInCombos     MenuItemComponent[]
 
   @@unique([menuItemId, name])
+  @@unique([menuItemId, id])
   @@index([menuItemId, sortOrder])
 }
 
@@ -188,15 +196,17 @@ model ModifierGroup {
 }
 
 model ModifierOption {
-  id          String        @id @default(cuid())
-  groupId     String
-  group       ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  name        String
-  priceDelta  Decimal       @default(0) @db.Decimal(12, 2)
-  isVeg       Boolean
-  isAvailable Boolean       @default(true)
-  isArchived  Boolean       @default(false)
-  sortOrder   Int           @default(0)
+  id               String                     @id @default(cuid())
+  groupId          String
+  group            ModifierGroup              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name             String
+  priceDelta       Decimal                    @default(0) @db.Decimal(12, 2)
+  isVeg            Boolean
+  isAvailable      Boolean                    @default(true)
+  stockUnavailable Boolean                    @default(false)
+  isArchived       Boolean                    @default(false)
+  sortOrder        Int                        @default(0)
+  ingredients      ModifierOptionIngredient[]
 
   @@unique([groupId, name])
   @@index([groupId, sortOrder])
@@ -240,23 +250,24 @@ model Order {
 }
 
 model OrderItem {
-  id              String          @id @default(cuid())
-  orderId         String
-  order           Order           @relation(fields: [orderId], references: [id])
-  menuItemId      String
-  menuItem        MenuItem        @relation(fields: [menuItemId], references: [id])
-  quantity        Int
-  unitPrice       Decimal         @db.Decimal(12, 2)
-  itemName        String?
-  variantName     String?
-  variantId       String?
-  selectedOptions Json?
-  portionFactor   Decimal?        @db.Decimal(12, 3)
-  note            String?
-  stockDeducted   Boolean         @default(false)
-  stockMovements  StockMovement[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                    String          @id @default(cuid())
+  orderId               String
+  order                 Order           @relation(fields: [orderId], references: [id])
+  menuItemId            String
+  menuItem              MenuItem        @relation(fields: [menuItemId], references: [id])
+  quantity              Int
+  unitPrice             Decimal         @db.Decimal(12, 2)
+  itemName              String?
+  variantName           String?
+  variantId             String?
+  selectedOptions       Json?
+  portionFactor         Decimal?        @db.Decimal(12, 3)
+  note                  String?
+  stockDeducted         Boolean         @default(false)
+  stockDeductedQuantity Int             @default(0)
+  stockMovements        StockMovement[]
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
   @@index([orderId])
   @@index([menuItemId])
@@ -290,19 +301,55 @@ model Feedback {
 }
 
 model InventoryItem {
-  id                String          @id @default(cuid())
-  restaurantId      String
-  restaurant        Restaurant      @relation(fields: [restaurantId], references: [id])
-  name              String
-  unit              String
-  quantity          Decimal         @db.Decimal(12, 3)
-  lowStockThreshold Decimal         @db.Decimal(12, 3)
-  recipes           Recipe[]
-  stockMovements    StockMovement[]
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  id                  String                     @id @default(cuid())
+  restaurantId        String
+  restaurant          Restaurant                 @relation(fields: [restaurantId], references: [id])
+  name                String
+  unit                String
+  quantity            Decimal                    @db.Decimal(12, 3)
+  lowStockThreshold   Decimal                    @db.Decimal(12, 3)
+  category            String                     @default("Uncategorized")
+  unitCost            Decimal                    @default(0) @db.Decimal(16, 6)
+  reorderQuantity     Decimal?                   @db.Decimal(12, 3)
+  supplierName        String?
+  isActive            Boolean                    @default(true)
+  lastRestockedAt     DateTime?
+  notes               String?
+  recipes             Recipe[]
+  modifierIngredients ModifierOptionIngredient[]
+  stockMovements      StockMovement[]
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
 
+  @@unique([restaurantId, name])
   @@index([restaurantId, name])
+}
+
+model ModifierOptionIngredient {
+  id                String         @id @default(cuid())
+  modifierOptionId  String
+  modifierOption    ModifierOption @relation(fields: [modifierOptionId], references: [id], onDelete: Cascade)
+  inventoryItemId   String
+  inventoryItem     InventoryItem  @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  quantity          Decimal        @db.Decimal(12, 3)
+  scalesWithVariant Boolean        @default(false)
+
+  @@unique([modifierOptionId, inventoryItemId])
+  @@index([inventoryItemId])
+}
+
+model MenuItemComponent {
+  id                  String           @id @default(cuid())
+  menuItemId          String
+  menuItem            MenuItem         @relation("Combo", fields: [menuItemId], references: [id], onDelete: Cascade)
+  componentMenuItemId String
+  componentMenuItem   MenuItem         @relation("ComponentDish", fields: [componentMenuItemId], references: [id], onDelete: Cascade)
+  componentVariantId  String?
+  componentVariant    MenuItemVariant? @relation(fields: [componentMenuItemId, componentVariantId], references: [menuItemId, id], onDelete: Cascade)
+  quantity            Decimal          @default(1) @db.Decimal(12, 3)
+
+  @@unique([menuItemId, componentMenuItemId, componentVariantId], map: "MenuItemComponent_combo_dish_variant_key")
+  @@index([componentMenuItemId, componentVariantId])
 }
 
 model Recipe {
@@ -325,6 +372,10 @@ model StockMovement {
   inventoryItem   InventoryItem     @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
   type            StockMovementType
   quantityChange  Decimal           @db.Decimal(12, 3)
+  balanceAfter    Decimal?          @db.Decimal(12, 3)
+  unitCost        Decimal?          @db.Decimal(16, 6)
+  shortfall       Decimal           @default(0) @db.Decimal(12, 3)
+  createdById     String?
   reason          String?
   orderItemId     String?
   orderItem       OrderItem?        @relation(fields: [orderItemId], references: [id], onDelete: SetNull)

@@ -1,0 +1,16 @@
+{
+  "dishes": {
+    "Margherita Pizza": ["Margherita"],
+    "Pepperoni": ["Pepperoni Pizza"],
+    "BBQ Chicken": ["BBQ Chicken Pizza"],
+    "Chicken Tikka": ["Chicken Tikka Pizza"],
+    "Veg Supreme": ["Veg Supreme Pizza"],
+    "Classic Garlic Bread": ["Garlic Bread"],
+    "Iced Tea": ["Lemon Iced Tea"]
+  },
+  "modifierOptions": {
+    "Extra cheese": ["Cheese"],
+    "Cheesy dip": ["Cheese dip"],
+    "Jalapeños": ["Jalapenos"]
+  }
+}

@@ -14,7 +14,9 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:seed-choices": "tsx prisma/seed-choices.ts",
-    "db:seed-orders": "tsx prisma/seed-orders.ts"
+    "db:seed-orders": "tsx prisma/seed-orders.ts",
+    "db:reset-inventory": "tsx scripts/reset-inventory.ts",
+    "db:seed-inventory": "tsx scripts/seed-inventory.ts"
   },
   "prisma": { "seed": "tsx prisma/seed.ts" },
   "overrides": {

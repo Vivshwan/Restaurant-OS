@@ -8,6 +8,13 @@ import type { InventoryMutation } from "@/validations/inventory";
 const latestFirst = [{ createdAt: "desc" }, { id: "desc" }] satisfies Prisma.StockMovementOrderByWithRelationInput[];
 const movementPageSize = 25;
 const maxQuantity = new Prisma.Decimal("999999999.999");
+// The existing history screen only renders types used by the current stock workflow.
+const historyTypes = [StockMovementType.RESTOCK, StockMovementType.ORDER_DEDUCTION, StockMovementType.MANUAL_ADJUSTMENT] as const;
+type HistoryMovementType = typeof historyTypes[number];
+
+function isHistoryType(type: StockMovementType): type is HistoryMovementType {
+  return historyTypes.some((value) => value === type);
+}
 
 export async function getInventoryOptions(restaurantId: string) {
   return prisma.inventoryItem.findMany({
@@ -51,7 +58,7 @@ export async function getStockMovements(restaurantId: string, itemId: string, be
   });
   if (!item) return null;
 
-  const where = { inventoryItemId: itemId, inventoryItem: { restaurantId } };
+  const where = { inventoryItemId: itemId, inventoryItem: { restaurantId }, type: { in: [...historyTypes] } };
   if (before) {
     const cursor = await prisma.stockMovement.findFirst({ where: { ...where, id: before }, select: { id: true } });
     if (!cursor) return null;
@@ -68,9 +75,9 @@ export async function getStockMovements(restaurantId: string, itemId: string, be
   });
   const page = rows.slice(0, movementPageSize);
   return {
-    movements: page.map((row) => ({
-      ...row, quantityChange: row.quantityChange.toFixed(3), createdAt: row.createdAt.toISOString(),
-    })),
+    movements: page.flatMap(({ type, quantityChange, createdAt, ...row }) => isHistoryType(type) ? [{
+      ...row, type, quantityChange: quantityChange.toFixed(3), createdAt: createdAt.toISOString(),
+    }] : []),
     nextCursor: rows.length > movementPageSize ? page.at(-1)?.id ?? null : null,
   };
 }
