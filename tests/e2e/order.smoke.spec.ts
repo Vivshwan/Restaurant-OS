@@ -45,8 +45,9 @@ test("a phone-verified order from the seeded table appears on the admin board", 
     await add.click();
     await page.getByRole("button", { name: /View cart/ }).click();
     const cart = page.getByRole("dialog", { name: "Your cart" });
+    await cart.getByRole("button", { name: "Review order" }).click();
     await cart.getByLabel("Name (optional)").fill(guestName);
-    let submit = cart.getByRole("button", { name: "Place order", exact: true });
+    let submit = cart.getByRole("button", { name: /^Place order/ });
     if (!verifyAtEntry) {
       await submit.click();
       const verification = page.getByRole("dialog", { name: "Verify your phone" });
@@ -62,7 +63,7 @@ test("a phone-verified order from the seeded table appears on the admin board", 
     orderId = result.data?.orderId;
     expect(orderId).toBeTruthy();
     await expect(page).toHaveURL((url) => url.pathname === `${tablePath}/order/${orderId}`);
-    await expect(page.getByRole("heading", { name: "Your order", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Thank you", exact: true })).toBeVisible();
 
     const admin = await adminContext.newPage();
     await admin.goto("/login");

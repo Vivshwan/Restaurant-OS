@@ -19,9 +19,10 @@ import { cn } from "@/lib/utils";
 import { cartLineKey, createCartStore, getCartKey, type CartItem } from "@/store/cart";
 import { MAX_ORDER_ITEMS } from "@/validations/order";
 
-export function CustomerMenu({ categories, restaurantId, tableId, tableNumber, taxPercent, profile, children, activeOffer }: {
+export function CustomerMenu({ categories, restaurantId, restaurantName, tableId, tableNumber, taxPercent, profile, children, activeOffer }: {
   categories: CustomerMenuData;
   restaurantId: string;
+  restaurantName: string;
   tableId: string;
   tableNumber: number;
   taxPercent: number;
@@ -212,7 +213,7 @@ export function CustomerMenu({ categories, restaurantId, tableId, tableNumber, t
           onSave={(line) => cart.getState().saveLine(line, customizing.line ? cartLineKey(customizing.line) : undefined)}
         />}
       </GuestTheme>
-      <CartCheckout cart={cart} restaurantId={restaurantId} tableId={tableId} tableNumber={tableNumber}
+      <CartCheckout cart={cart} restaurantId={restaurantId} restaurantName={restaurantName} tableId={tableId} tableNumber={tableNumber}
         taxPercent={taxPercent} profile={profile} items={checkoutItems} availableLines={availableLines}
         editableItems={menuById} onEdit={(item, line) => setCustomizing({ item, line })}
       />

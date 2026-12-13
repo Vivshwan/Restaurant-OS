@@ -1,13 +1,16 @@
 "use client";
 
-import { ArrowRight, ShoppingCart, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, ShoppingCart, Tag, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/customer/bill-totals";
+import { CheckoutSteps } from "@/components/customer/checkout-steps";
+import { DishImage } from "@/components/customer/dish-image";
 import { GuestTheme } from "@/components/customer/guest-theme";
 import { PhoneVerification } from "@/components/customer/phone-verification";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
-import { tableLabel } from "@/components/customer/table-chip";
+import { TableChip, tableLabel } from "@/components/customer/table-chip";
+import { VegMarker } from "@/components/customer/veg-marker";
 import { VerifiedPhone } from "@/components/customer/verified-phone";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Loader } from "@/components/shared/loader";
@@ -15,6 +18,7 @@ import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { features } from "@/config/features";
 import type { CheckoutProfile } from "@/lib/customer-session";
 import type { CustomerMenuItem } from "@/lib/menu-choices";
 import { getOrderStorageKey, getTableOrderPath } from "@/lib/order-tracking";
@@ -24,6 +28,7 @@ import { MAX_GUEST_NAME_LENGTH, MAX_ORDER_NOTE_LENGTH } from "@/validations/orde
 type CartCheckoutProps = {
   cart: CartStore;
   restaurantId: string;
+  restaurantName: string;
   tableId: string;
   tableNumber: number;
   taxPercent: number;
@@ -32,10 +37,11 @@ type CartCheckoutProps = {
   availableLines: ReadonlySet<string>;
   editableItems: ReadonlyMap<string, CustomerMenuItem>;
   onEdit: (item: CustomerMenuItem, line: CartItem) => void;
+  appliedOffer?: { label: string; discount: number; subtotal: number; tax: number; total: number };
 };
 
 export function CartCheckout({
-  cart, restaurantId, tableId, tableNumber, taxPercent, profile, items, availableLines, editableItems, onEdit,
+  cart, restaurantId, restaurantName, tableId, tableNumber, taxPercent, profile, items, availableLines, editableItems, onEdit, appliedOffer,
 }: CartCheckoutProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const browseButton = useRef<HTMLButtonElement>(null);
@@ -46,18 +52,37 @@ export function CartCheckout({
   const [guestName, setGuestName] = useState(profile.name);
   const [checkoutProfile, setCheckoutProfile] = useState(profile);
   const [verifying, setVerifying] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const totals = getCartTotals(items, taxPercent);
+  const offer = features.offers && appliedOffer && appliedOffer.discount > 0 ? appliedOffer : undefined;
+  const preview = offer ?? totals;
   const hasUnavailable = items.some((item) => !availableLines.has(cartLineKey(item)));
 
   useEffect(() => {
     if (items.length === 0 && dialog.current?.open) browseButton.current?.focus();
   }, [items.length]);
 
+  useEffect(() => {
+    if (reviewing && !verifying && dialog.current?.open) reviewHeading.current?.focus();
+  }, [reviewing, verifying]);
+
+  function browseMenu() {
+    dialog.current?.close();
+    document.getElementById("menu-dishes")?.focus();
+  }
+
+  function back() {
+    if (verifying) setVerifying(false);
+    else if (reviewing) setReviewing(false);
+    else browseMenu();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (hasUnavailable || placing.current || !items.length) return;
+    if (!reviewing || hasUnavailable || placing.current || !items.length) return;
     if (!checkoutProfile.canOrder) {
       setVerifying(true);
       return;
@@ -135,96 +160,126 @@ export function CartCheckout({
         ref={dialog}
         aria-labelledby={headingId}
         onCancel={(event) => { if (placing.current) event.preventDefault(); }}
-        className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-overlay border border-border bg-card p-0 text-foreground shadow-overlay open:flex backdrop:bg-scrim sm:bottom-4 sm:rounded-overlay"
+        onClose={() => { setReviewing(false); setVerifying(false); setError(""); }}
+        className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-120 overflow-hidden border-0 bg-transparent p-0 backdrop:bg-black/75 sm:h-[min(100dvh,54rem)] sm:rounded-overlay"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-2.5">
-          <h2 id={headingId} className="font-display text-section text-primary">{verifying ? "Verify your phone" : "Your cart"}</h2>
-          <Button type="button" variant="quiet" className="size-11 px-0" aria-label="Close cart"
-            disabled={isSubmitting} onClick={() => dialog.current?.close()}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </Button>
-        </header>
+        <GuestTheme className="flex h-full flex-col border-border sm:border sm:rounded-overlay">
+          <header className="flex shrink-0 items-center justify-between gap-1 border-b border-border bg-card px-2 py-1.5">
+            <Button type="button" variant="quiet" className="size-11 shrink-0 px-0" aria-label="Back"
+              disabled={isSubmitting} onClick={back}><ArrowLeft aria-hidden="true" className="size-5" /></Button>
+            <span className="min-w-0 wrap-break-word text-center font-display text-base font-semibold text-primary">{restaurantName}</span>
+            <TableChip number={tableNumber} />
+            <Button type="button" variant="quiet" className="size-11 shrink-0 px-0" aria-label="Close cart"
+              disabled={isSubmitting} onClick={() => dialog.current?.close()}><X aria-hidden="true" className="size-5" /></Button>
+          </header>
+          <CheckoutSteps current={reviewing ? 2 : 1} />
+          <h2 id={headingId} className="sr-only">{verifying ? "Verify your phone" : "Your cart"}</h2>
 
-        {verifying ? (
-          <PhoneVerification initialName={guestName} onBack={() => setVerifying(false)}
-            onVerified={(maskedPhone, name) => {
-              setCheckoutProfile({ name, maskedPhone, signedIn: true, canOrder: true });
-              setGuestName(name);
-              setVerifying(false);
-              void place(name);
-            }} />
-        ) : items.length > 0 ? (
-          <form onSubmit={submit} aria-busy={isSubmitting} className="flex min-h-0 flex-col">
-            <div className="min-h-0 overflow-y-auto overscroll-contain">
-              <fieldset disabled={isSubmitting} className="min-w-0 space-y-5 px-5 py-4">
-                <ul className="divide-y divide-border">
-                  {items.map((item) => {
-                    const key = cartLineKey(item);
-                    const isAvailable = availableLines.has(key);
-                    const editable = editableItems.get(item.menuItemId);
-                    const choices = [item.variantName, ...(item.options ?? []).map(({ name }) => name)].filter(Boolean).join(" · ");
-                    return (
-                      <li key={key} className="space-y-3 py-4 first:pt-0">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="break-words font-semibold">{item.name}</h3>
-                            {choices && <p className="break-words text-sm font-medium">{choices}</p>}
-                            <p className="text-sm text-muted-foreground"><Price amount={item.unitPrice * item.quantity} /></p>
-                            {!isAvailable && <p className="text-sm text-destructive">Unavailable</p>}
-                          </div>
-                          <QuantityStepper name={item.name} quantity={item.quantity} canIncrease={isAvailable}
-                            onChange={(quantity) => updateQuantity(key, quantity)}
-                          />
-                        </div>
-                        <Label className="grid gap-1.5">
-                          <span>Note for {item.name}</span>
-                          <Input placeholder="e.g. less spicy" value={item.note} maxLength={MAX_ORDER_NOTE_LENGTH}
-                            onChange={(event) => setNote(key, event.target.value)}
-                          />
-                        </Label>
-                        <div className="flex gap-2">
-                          {editable && <Button type="button" variant="outline" onClick={() => onEdit(editable, item)}>Edit</Button>}
-                          <Button type="button" variant="quiet" onClick={() => removeItem(key)}>Remove</Button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="grid gap-3 border-t border-border pt-4">
-                  {checkoutProfile.signedIn && <VerifiedPhone maskedPhone={checkoutProfile.maskedPhone} onLogout={() => {
-                    setCheckoutProfile({ name: "", maskedPhone: null, signedIn: false, canOrder: false });
-                    setGuestName("");
-                    setError("");
-                  }} />}
-                  <Label className="grid gap-1.5">
-                    <span>Name (optional)</span>
-                    <Input className="min-h-11" autoComplete="name" value={guestName} maxLength={MAX_GUEST_NAME_LENGTH}
-                      onChange={(event) => setGuestName(event.target.value)}
-                    />
-                  </Label>
-                </div>
-              </fieldset>
+          {items.length === 0 ? (
+            <div className="overflow-y-auto p-4">
+              <EmptyState title="Your cart is empty" description="Browse the menu and add a dish to get started.">
+                <Button ref={browseButton} type="button" variant="secondary" onClick={browseMenu}>Back to menu</Button>
+              </EmptyState>
             </div>
-            <footer className="shrink-0 space-y-3 border-t border-border bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <BillTotals subtotal={totals.subtotal} tax={totals.tax} total={totals.total} />
-              {hasUnavailable && <p className="text-sm text-destructive">Update or remove unavailable items or choices to place your order.</p>}
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" className="min-h-11 w-full" disabled={isSubmitting || hasUnavailable}>
-                {isSubmitting ? <Loader label="Placing order" /> : "Place order"}
-              </Button>
-            </footer>
-          </form>
-        ) : (
-          <div className="overflow-y-auto p-5">
-            <EmptyState title="Your cart is empty" description="Browse the menu and add a dish to get started.">
-              <Button ref={browseButton} type="button" variant="secondary" onClick={() => {
-                dialog.current?.close();
-                document.getElementById("menu-dishes")?.focus();
-              }}>Browse menu</Button>
-            </EmptyState>
-          </div>
-        )}
+          ) : verifying ? (
+            <PhoneVerification initialName={guestName} onBack={() => setVerifying(false)}
+              onVerified={(maskedPhone, name) => {
+                setCheckoutProfile({ name, maskedPhone, signedIn: true, canOrder: true });
+                setGuestName(name);
+                setVerifying(false);
+                void place(name);
+              }} />
+          ) : (
+            <form onSubmit={submit} aria-busy={isSubmitting} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
+                <fieldset disabled={isSubmitting} className="min-w-0 space-y-3 rounded-surface border border-border bg-card p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 ref={reviewHeading} tabIndex={-1} className="flex items-center gap-2 font-semibold">Your order <ShoppingCart aria-hidden="true" className="size-4 text-primary" /></h3>
+                    <span className="rounded-full bg-warning-subtle px-2 py-1 text-xs font-semibold text-primary">
+                      {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"}
+                    </span>
+                  </div>
+                  <ul className="grid gap-2.5">
+                    {items.map((item) => {
+                      const key = cartLineKey(item);
+                      const isAvailable = availableLines.has(key);
+                      const editable = editableItems.get(item.menuItemId);
+                      const choices = [item.variantName, ...(item.options ?? []).map(({ name }) => name)].filter(Boolean).join(" · ");
+                      return (
+                        <li key={key} className="space-y-2 rounded-control border border-border bg-background/40 p-2.5">
+                          <div className="flex items-start gap-2.5">
+                            <DishImage src={editable?.imageUrl ?? null} thumbnail />
+                            <div className="min-w-0 flex-1">
+                              <h4 className="wrap-break-word text-sm font-semibold text-primary">{reviewing && <span>{item.quantity} × </span>}{item.name}</h4>
+                              {editable && <VegMarker isVeg={editable.isVeg} />}
+                              {choices && <p className="mt-1 wrap-break-word text-xs text-muted-foreground">{choices}</p>}
+                              {!isAvailable && <p className="mt-1 text-xs text-destructive">Unavailable</p>}
+                              <p className="mt-1 text-sm font-semibold"><Price amount={item.unitPrice * item.quantity} /></p>
+                            </div>
+                          </div>
+                          {reviewing ? (item.note && <p className="wrap-break-word text-xs text-muted-foreground">Note: {item.note}</p>) : (
+                            <>
+                              <Label className="grid gap-1.5">
+                                <span className="sr-only">Note for {item.name}</span>
+                                <Input placeholder="Note: e.g. extra basil" value={item.note} maxLength={MAX_ORDER_NOTE_LENGTH}
+                                  onChange={(event) => setNote(key, event.target.value)} />
+                              </Label>
+                              <div className="flex flex-wrap items-center justify-between gap-1">
+                                <QuantityStepper name={item.name} quantity={item.quantity} canIncrease={isAvailable}
+                                  onChange={(quantity) => updateQuantity(key, quantity)} />
+                                <div className="flex flex-wrap">
+                                  {editable && <Button type="button" variant="quiet" className="px-2 text-xs" onClick={() => onEdit(editable, item)}>
+                                    <Pencil aria-hidden="true" className="size-3.5" /> Customise
+                                  </Button>}
+                                  <Button type="button" variant="quiet" className="px-2 text-xs" onClick={() => removeItem(key)}>
+                                    <Trash2 aria-hidden="true" className="size-3.5" /> Remove
+                                  </Button>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {reviewing && <div className="grid gap-3 border-t border-border pt-3">
+                    {checkoutProfile.signedIn && <VerifiedPhone maskedPhone={checkoutProfile.maskedPhone} onLogout={() => {
+                      setCheckoutProfile({ name: "", maskedPhone: null, signedIn: false, canOrder: false });
+                      setGuestName("");
+                      setError("");
+                    }} />}
+                    <Label className="grid gap-1.5">
+                      <span>Name (optional)</span>
+                      <Input autoComplete="name" value={guestName} maxLength={MAX_GUEST_NAME_LENGTH}
+                        onChange={(event) => setGuestName(event.target.value)} />
+                    </Label>
+                  </div>}
+                </fieldset>
+                {reviewing && <>
+                  {offer && <p className="flex items-center gap-2 rounded-control border border-border bg-warning-subtle p-3 text-sm text-primary">
+                    <Tag aria-hidden="true" className="size-4 shrink-0" />{offer.label}
+                  </p>}
+                  <div className="rounded-surface border border-border bg-card p-3">
+                    <BillTotals subtotal={preview.subtotal} tax={preview.tax} total={preview.total} taxPercent={taxPercent} discount={offer?.discount} />
+                  </div>
+                </>}
+              </div>
+              <footer className="shrink-0 space-y-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                {hasUnavailable && <p className="text-sm text-destructive">Update or remove unavailable items or choices to place your order.</p>}
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                {reviewing ? (
+                  <Button key="place" type="submit" className="min-h-12 w-full" disabled={isSubmitting || hasUnavailable}>
+                    {isSubmitting ? <Loader label="Placing order" /> : <span>{error ? "Try again" : "Place order"} · <Price amount={preview.total} /></span>}
+                  </Button>
+                ) : (
+                  <Button key="review" type="button" className="min-h-12 w-full" onClick={() => setReviewing(true)}>
+                    Review order <ArrowRight aria-hidden="true" className="size-4" />
+                  </Button>
+                )}
+              </footer>
+            </form>
+          )}
+        </GuestTheme>
       </dialog>
     </>
   );

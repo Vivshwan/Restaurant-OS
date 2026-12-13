@@ -164,7 +164,7 @@ export function PaymentCheckout({ scope, restaurantName, feedbackPath }: {
     checkout: "Checkout open",
     verifying: "Confirming payment…",
     paid: "Payment confirmed",
-    retry: "Try payment again",
+    retry: "Try again",
     pending: "Check payment status",
   };
 

@@ -6,7 +6,8 @@ export const brand = {
   logoFallback: "/images/brand/logo.png",
   welcomeBanner: "/images/brand/welcome-banner.webp",
   welcomeBannerFallback: "/images/brand/welcome-banner.png",
-  contactPhone: null,
+  contactPhone: null as string | null,
+  contactEmail: null as string | null,
   colors: {
     background: "#101419",
     card: "#151c24",

@@ -138,7 +138,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .guest-welcome {
+  .guest-welcome,
+  .guest-order-hero {
     animation: landing-reveal 200ms ease-out both;
   }
 }

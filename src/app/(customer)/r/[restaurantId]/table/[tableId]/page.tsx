@@ -77,7 +77,7 @@ export default async function TablePage({ params }: {
 
   return (
     <CustomerMenu key={JSON.stringify([restaurantId, tableId])} categories={await getMenu(restaurantId)}
-      restaurantId={restaurantId} tableId={tableId} tableNumber={number} taxPercent={restaurant.taxPercent.toNumber()} profile={profile}>
+      restaurantId={restaurantId} restaurantName={restaurant.name} tableId={tableId} tableNumber={number} taxPercent={restaurant.taxPercent.toNumber()} profile={profile}>
       {header}
       <ActiveOrderBanner restaurantId={restaurantId} tableId={tableId} />
     </CustomerMenu>
