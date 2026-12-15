@@ -56,7 +56,7 @@ export function OrderProgress({ orderId, restaurantId, tableId, initial, prepMin
       </p>
       {features.prepEstimate && prepMinutes !== undefined && prepMinutes > 0 && currentStep >= 0 && currentStep < 2 && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Hourglass aria-hidden="true" className="size-4 text-primary" />Estimated time {prepMinutes} min
+          <Hourglass aria-hidden="true" className="size-4 text-accent-text" />Estimated time {prepMinutes} min
         </p>
       )}
       {!isCancelled && (

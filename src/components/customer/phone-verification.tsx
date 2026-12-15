@@ -113,8 +113,8 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
       <fieldset className="space-y-4" disabled={pending || refreshing}>
         <div className={atEntry ? "space-y-3 rounded-surface border border-border bg-card p-4 sm:p-5" : "space-y-4"}>
           {atEntry && <div className="space-y-2">
-            <Smartphone aria-hidden="true" className="size-6 text-primary" strokeWidth={1.6} />
-            <h2 className="text-lg font-semibold text-primary">{phone ? "Enter your verification code" : "Verify your mobile number"}</h2>
+            <Smartphone aria-hidden="true" className="size-6 text-accent-text" strokeWidth={1.6} />
+            <h2 className="text-lg font-semibold text-accent-text">{phone ? "Enter your verification code" : "Verify your mobile number"}</h2>
             {!phone && <p className="text-sm text-muted-foreground">Enter your mobile number to access the menu, place orders, and view your bill.</p>}
           </div>}
           {phone ? (
@@ -150,7 +150,7 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
                 <span className={atEntry ? "sr-only" : undefined}>Mobile number</span>
                 <span className={atEntry ? "flex items-center gap-3 rounded-control border border-control-border bg-muted px-3 focus-within:ring-2 focus-within:ring-ring" : "flex items-center gap-2"}>
                   <span aria-hidden="true" className={atEntry ? "shrink-0 border-r border-control-border pr-3 text-sm font-semibold" : "font-semibold"}>+91</span>
-                  <Input ref={numberInput} className={atEntry ? "min-h-11 border-0 bg-transparent px-0 focus-visible:outline-none" : "min-h-11"} type="tel" inputMode="numeric" autoComplete="tel-national"
+                  <Input ref={numberInput} className={atEntry ? "min-h-11 border-0 bg-transparent px-0" : "min-h-11"} type="tel" inputMode="numeric" autoComplete="tel-national"
                     maxLength={16} value={number} onChange={(event) => setNumber(event.target.value)}
                     placeholder="10-digit mobile number" />
                 </span>

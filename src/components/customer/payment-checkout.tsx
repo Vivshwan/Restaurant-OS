@@ -4,6 +4,7 @@ import { CircleAlert, Info, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { brand } from "@/config/brand";
 import type { OrderScope } from "@/validations/order";
 import type { PaymentCallback } from "@/validations/payment";
 
@@ -19,6 +20,7 @@ type CheckoutOptions = {
   amount: number;
   currency: string;
   name: string;
+  theme: { color: string };
   retry: { enabled: boolean };
   handler: (response: PaymentCallback) => void;
   modal: { ondismiss: () => void };
@@ -135,6 +137,7 @@ export function PaymentCheckout({ scope, restaurantName, feedbackPath }: {
         amount: order.amount,
         currency: order.currency,
         name: restaurantName,
+        theme: { color: brand.checkoutAccent },
         retry: { enabled: false },
         handler: (response) => {
           if (finished) return;
@@ -176,7 +179,7 @@ export function PaymentCheckout({ scope, restaurantName, feedbackPath }: {
         </p>
       )}
       {state.phase === "pending" && (
-        <p role="status" className="flex items-start gap-2 rounded-control bg-info-subtle p-3 text-sm text-accent">
+        <p role="status" className="flex items-start gap-2 rounded-control bg-info-subtle p-3 text-sm text-info">
           <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{state.message}
         </p>
       )}

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("rounded-detail bg-muted", className)} />;
+  return <div aria-hidden="true" className={cn("skeleton rounded-detail bg-muted", className)} />;
 }
 
 export function TableSkeleton({ label = "Loading rows", rows = 4 }: { label?: string; rows?: number }) {

@@ -7,8 +7,8 @@ export function PublicProblem({ retry }: { retry?: () => void }) {
   return (
     <section className="mx-auto w-full max-w-lg px-5 py-16 sm:px-8 sm:py-20">
       <div className="border-t border-primary pt-6">
-        <Icon className="size-6 text-primary" aria-hidden="true" />
-        <h1 className="mt-4 font-display text-display text-primary">
+        <Icon className="size-6 text-accent-text" aria-hidden="true" />
+        <h1 className="mt-4 font-display text-display text-accent-text">
           {retry ? "This page couldn’t load" : "Page not found"}
         </h1>
         <p className="mt-3 max-w-copy text-muted-foreground">

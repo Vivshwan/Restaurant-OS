@@ -24,7 +24,7 @@ export function ReceiptToolbar({ children, initialPaper, path, backPath, backLab
         <div className="flex flex-wrap items-center justify-center gap-2">
           <label className="flex items-center gap-2 text-sm font-medium">
             Paper size
-            <select className="h-10 rounded-control border border-control-border bg-card px-2"
+            <select className="h-11 rounded-control border border-control-border bg-card px-2"
               value={paper} onChange={(event) => setPaper(receiptPaperSize(event.target.value))}>
               <option value="thermal">80 mm</option>
               <option value="a4">A4</option>

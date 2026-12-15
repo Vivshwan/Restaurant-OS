@@ -1,5 +1,6 @@
 import { Utensils } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import type { ReactNode } from "react";
 import { SkipLink } from "@/components/shared/skip-link";
 
@@ -11,18 +12,21 @@ export function PublicShell({ children, accountAction }: { children: ReactNode; 
       <SkipLink />
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex min-h-16 w-full max-w-7xl flex-wrap items-center justify-between gap-x-3 px-5 sm:px-8 lg:px-12">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 rounded-control font-semibold tracking-tight text-primary">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 rounded-control font-semibold tracking-tight text-accent-text">
             <span className="grid size-8 place-items-center rounded-detail border border-primary/30">
               <Utensils className="size-4" aria-hidden="true" />
             </span>
             Restaurant-OS
           </Link>
-          {accountAction ?? (
-            <nav aria-label="Account" className="flex items-center gap-3 sm:gap-6">
-              <Link href="/login" className={navigationLink}>Log in</Link>
-              <Link href="/signup" className={navigationLink}>Create account</Link>
-            </nav>
-          )}
+          <div className="flex items-center gap-2">
+            {accountAction ?? (
+              <nav aria-label="Account" className="flex items-center gap-3 sm:gap-6">
+                <Link href="/login" className={navigationLink}>Log in</Link>
+                <Link href="/signup" className={navigationLink}>Create account</Link>
+              </nav>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       {children}

@@ -8,6 +8,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:contrast": "tsx scripts/check-contrast.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "postinstall": "prisma generate",

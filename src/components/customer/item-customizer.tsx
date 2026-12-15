@@ -1,9 +1,10 @@
 "use client";
 
-import { Drumstick, Leaf, X } from "lucide-react";
+import { Check, Drumstick, Leaf, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
 import { Price } from "@/components/shared/price";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { evaluateMenuChoices, type CustomerMenuItem } from "@/lib/menu-choices";
@@ -50,8 +51,9 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
     <dialog ref={dialog} aria-labelledby={headingId} onCancel={(event) => { event.preventDefault(); onClose(); }}
       className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg overflow-hidden rounded-t-overlay border border-control-border bg-card p-0 text-foreground shadow-overlay backdrop:bg-scrim sm:inset-y-0 sm:my-auto sm:h-fit sm:w-[calc(100%-2rem)] sm:rounded-overlay">
       <form onSubmit={save} className="flex max-h-[90dvh] flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-2.5">
-          <h2 id={headingId} className="font-display text-section text-primary">{item.name}</h2>
+        <header className="relative z-10 flex shrink-0 items-center gap-2 border-b border-border-subtle px-5 py-2.5">
+          <h2 id={headingId} className="min-w-0 flex-1 wrap-break-word font-display text-section text-accent-text">{item.name}</h2>
+          <ThemeToggle />
           <Button type="button" variant="quiet" className="size-11 shrink-0 px-0" onClick={onClose} aria-label="Close customization">
             <X aria-hidden="true" className="size-4" />
           </Button>
@@ -66,6 +68,7 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
                   <Button key={size.id} type="button" variant={variantId === size.id ? "default" : "outline"}
                     aria-pressed={variantId === size.id} disabled={!size.isAvailable} className="guest-choice rounded-full"
                     onClick={() => { setVariantId(size.id); setSaveError(null); }}>
+                    {variantId === size.id && <Check aria-hidden="true" className="size-3.5" />}
                     {size.name} <Price amount={size.price} />{!size.isAvailable && " · Unavailable"}
                   </Button>
                 ))}
@@ -99,9 +102,11 @@ export function ItemCustomizer({ item, line, onClose, onSave }: {
                             [...ids.filter((id) => group.selectionType !== "SINGLE" || !groupIds.has(id)), option.id]);
                           setSaveError(null);
                         }}>
-                        <span className={cn("inline-flex items-center gap-1 text-xs", !selected && option.isVeg && "text-success")}>
+                        <span className={cn("inline-flex items-center gap-1 text-xs",
+                          !selected && (option.isVeg ? "text-veg" : "text-non-veg"))}>
                           <DietaryIcon aria-hidden="true" className="size-3.5" />{option.isVeg ? "Veg" : "Non-veg"}
                         </span>
+                        {selected && <Check aria-hidden="true" className="size-3.5" />}
                         {option.name}
                         {option.priceDelta !== 0 && <span>{option.priceDelta > 0 ? "+" : "−"}<Price amount={Math.abs(option.priceDelta)} /></span>}
                         {!option.isAvailable && <span className="text-xs">Unavailable</span>}

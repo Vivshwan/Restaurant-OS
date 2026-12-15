@@ -32,7 +32,7 @@ export function DishImage({ src, eager = false, thumbnail = false, landscape = f
     <div className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-muted",
       landscape ? "aspect-[4/3] w-full" : thumbnail ? "size-14 rounded-control" : "row-span-2 size-21 self-center rounded-surface min-[390px]:size-24 sm:size-28")}>
       {(!showImage || pendingLandscape) && (
-        <span aria-hidden="true" className={cn("grid place-items-center rounded-full border-3 border-double border-primary/60 bg-warning-subtle text-primary",
+        <span aria-hidden="true" className={cn("grid place-items-center rounded-full border-3 border-double border-primary/60 bg-warning-subtle text-accent-text",
           landscape ? "aspect-square w-[50%]" : "size-[68%]")}>
           <Utensils className={thumbnail ? "size-4" : "size-6"} strokeWidth={1.5} />
         </span>

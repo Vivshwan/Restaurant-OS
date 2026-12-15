@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BillTotals } from "@/components/customer/bill-totals";
 import { CheckoutSteps } from "@/components/customer/checkout-steps";
 import { DishImage } from "@/components/customer/dish-image";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { GuestTheme } from "@/components/customer/guest-theme";
 import { PhoneVerification } from "@/components/customer/phone-verification";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
@@ -161,14 +162,15 @@ export function CartCheckout({
         aria-labelledby={headingId}
         onCancel={(event) => { if (placing.current) event.preventDefault(); }}
         onClose={() => { setReviewing(false); setVerifying(false); setError(""); }}
-        className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-120 overflow-hidden border-0 bg-transparent p-0 backdrop:bg-black/75 sm:h-[min(100dvh,54rem)] sm:rounded-overlay"
+        className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-120 overflow-hidden border-0 bg-transparent p-0 backdrop:bg-overlay sm:h-[min(100dvh,54rem)] sm:rounded-overlay"
       >
         <GuestTheme className="flex h-full flex-col border-border sm:border sm:rounded-overlay">
-          <header className="flex shrink-0 items-center justify-between gap-1 border-b border-border bg-card px-2 py-1.5">
+          <header className="relative z-10 flex shrink-0 items-center justify-between gap-1 border-b border-border bg-card px-2 py-1.5">
             <Button type="button" variant="quiet" className="size-11 shrink-0 px-0" aria-label="Back"
               disabled={isSubmitting} onClick={back}><ArrowLeft aria-hidden="true" className="size-5" /></Button>
-            <span className="min-w-0 wrap-break-word text-center font-display text-base font-semibold text-primary">{restaurantName}</span>
+            <span className="min-w-0 wrap-break-word text-center font-display text-base font-semibold text-accent-text">{restaurantName}</span>
             <TableChip number={tableNumber} />
+            <ThemeToggle />
             <Button type="button" variant="quiet" className="size-11 shrink-0 px-0" aria-label="Close cart"
               disabled={isSubmitting} onClick={() => dialog.current?.close()}><X aria-hidden="true" className="size-5" /></Button>
           </header>
@@ -194,8 +196,8 @@ export function CartCheckout({
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
                 <fieldset disabled={isSubmitting} className="min-w-0 space-y-3 rounded-surface border border-border bg-card p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 ref={reviewHeading} tabIndex={-1} className="flex items-center gap-2 font-semibold">Your order <ShoppingCart aria-hidden="true" className="size-4 text-primary" /></h3>
-                    <span className="rounded-full bg-warning-subtle px-2 py-1 text-xs font-semibold text-primary">
+                    <h3 ref={reviewHeading} tabIndex={-1} className="flex items-center gap-2 font-semibold">Your order <ShoppingCart aria-hidden="true" className="size-4 text-accent-text" /></h3>
+                    <span className="rounded-full bg-warning-subtle px-2 py-1 text-xs font-semibold text-accent-text">
                       {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"}
                     </span>
                   </div>
@@ -210,7 +212,7 @@ export function CartCheckout({
                           <div className="flex items-start gap-2.5">
                             <DishImage src={editable?.imageUrl ?? null} thumbnail />
                             <div className="min-w-0 flex-1">
-                              <h4 className="wrap-break-word text-sm font-semibold text-primary">{reviewing && <span>{item.quantity} × </span>}{item.name}</h4>
+                              <h4 className="wrap-break-word text-sm font-semibold text-accent-text">{reviewing && <span>{item.quantity} × </span>}{item.name}</h4>
                               {editable && <VegMarker isVeg={editable.isVeg} />}
                               {choices && <p className="mt-1 wrap-break-word text-xs text-muted-foreground">{choices}</p>}
                               {!isAvailable && <p className="mt-1 text-xs text-destructive">Unavailable</p>}
@@ -256,7 +258,7 @@ export function CartCheckout({
                   </div>}
                 </fieldset>
                 {reviewing && <>
-                  {offer && <p className="flex items-center gap-2 rounded-control border border-border bg-warning-subtle p-3 text-sm text-primary">
+                  {offer && <p className="flex items-center gap-2 rounded-control border border-border bg-warning-subtle p-3 text-sm text-accent-text">
                     <Tag aria-hidden="true" className="size-4 shrink-0" />{offer.label}
                   </p>}
                   <div className="rounded-surface border border-border bg-card p-3">

@@ -43,15 +43,18 @@ export function DishCard({ item, cart, quantity, cartFull, eager, onCustomize }:
           <VegMarker isVeg={item.isVeg} />
           {features.dishRatings && item.rating && item.rating.count > 0 && (
             <span className="inline-flex items-center gap-1 rounded-detail bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              <Star aria-hidden="true" className="size-3 text-primary" />
+              <Star aria-hidden="true" className="size-3 text-accent-text" />
               {item.rating.average.toFixed(1)} ({item.rating.count} reviews)
             </span>
           )}
-          {item.badge && <span className="rounded-detail bg-warning-subtle px-1.5 py-0.5 text-xs font-medium text-primary">{item.badge}</span>}
+          {item.badge && <span className="rounded-detail bg-warning-subtle px-1.5 py-0.5 text-xs font-medium text-accent-text">{item.badge}</span>}
         </div>
-        <h3 className="wrap-break-word text-base leading-tight font-semibold text-primary">
+        <h3 className="wrap-break-word text-base leading-tight font-semibold text-accent-text">
           {hasChoices && item.isAvailable ? (
-            <button type="button" onClick={onCustomize} className="rounded-detail text-left hover:underline">{item.name}</button>
+            <button type="button" onClick={onCustomize}
+              className="relative min-w-11 rounded-detail text-left hover:underline after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2">
+              {item.name}
+            </button>
           ) : item.name}
         </h3>
         <p className="line-clamp-2 wrap-break-word text-xs leading-snug text-muted-foreground sm:text-sm">{item.description}</p>

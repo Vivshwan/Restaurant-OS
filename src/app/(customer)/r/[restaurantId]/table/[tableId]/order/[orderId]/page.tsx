@@ -62,18 +62,18 @@ export default async function OrderPage({ params }: {
       <div className="mx-auto grid max-w-120 gap-3 px-4 pt-4">
         <Card className="guest-order-hero relative isolate grid justify-items-center gap-3 overflow-hidden px-4 py-5 text-center">
           {!cancelled && <>
-            <svg aria-hidden="true" viewBox="0 0 360 140" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 -z-10 size-full text-primary/65">
+            <svg aria-hidden="true" viewBox="0 0 360 140" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 -z-10 size-full text-decorative-gold/65">
               <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.75">
                 <path d="M16 12l5 9m14 13 8-3m23 19 7 6m-57 40 11-3m31 28 8-7m27-100 4 6m-35 5c-7 8 10 11 7 18m234-40 6 9m-39 23 9-2m50 34 10 3m-73 36 6-8m46-7 6 9m-47-35c16-6 20 7 12 14m-237-10 3 13m-11-8 14 1m254-33v23m-11-11h22m-19-8 16 16m0-16-16 16" />
                 <circle cx="107" cy="102" r="2" /><circle cx="249" cy="19" r="2" /><circle cx="22" cy="126" r="2" /><circle cx="341" cy="116" r="2" />
               </g>
             </svg>
-            <div className="grid size-24 content-center justify-items-center gap-1 rounded-full border-2 border-primary bg-warning-subtle text-primary shadow-[0_0_18px_color-mix(in_srgb,var(--primary)_24%,transparent)]">
+            <div className="grid size-24 content-center justify-items-center gap-1 rounded-full border-2 border-primary bg-warning-subtle text-accent-text shadow-[0_0_18px_var(--glow)]">
               <Check aria-hidden="true" className="size-6" />
               <span className="max-w-19 text-xs leading-tight font-semibold uppercase">Order confirmed</span>
             </div>
           </>}
-          <h1 className="font-display text-4xl leading-none font-semibold text-primary">{cancelled ? "Order cancelled" : "Thank you"}</h1>
+          <h1 className="font-display text-4xl leading-none font-semibold text-accent-text">{cancelled ? "Order cancelled" : "Thank you"}</h1>
         </Card>
         <OrderProgress key={order.id} orderId={order.id} restaurantId={restaurantId} tableId={tableId}
           initial={{ status: order.status, updatedAt: order.updatedAt.toISOString() }}
@@ -108,7 +108,7 @@ export default async function OrderPage({ params }: {
           )}
         </div>
         <p className="flex items-center gap-2 rounded-surface border border-border bg-warning-subtle p-3 text-sm">
-          <Heart aria-hidden="true" className="size-4 shrink-0 text-primary" />Thank you for dining with us at {order.restaurant.name}.
+          <Heart aria-hidden="true" className="size-4 shrink-0 text-accent-text" />Thank you for dining with us at {order.restaurant.name}.
         </p>
         {profile.signedIn && <VerifiedPhone maskedPhone={profile.maskedPhone} returnTo={menuPath} />}
       </div>

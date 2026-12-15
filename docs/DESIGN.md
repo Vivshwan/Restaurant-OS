@@ -1,31 +1,114 @@
 # Restaurant-OS design system
 
-## The Corner Table guest entry and menu
+## Public, auth, and guest themes
 
-The welcome and menu use dark navy-charcoal surfaces, warm gold and off-white text. Scope this palette to the entry and menu, including the cart launcher and item customizer. The existing checkout and other routes retain their current theme.
+Tailwind 4 uses a class-based dark variant. The first visit defaults to Dark. Light, Dark, and System preferences persist under `restaurant-os-theme`. System follows live operating system changes. An inline head script sets the theme class and browser chrome color before the first paint. Both palettes retain the navy and gold identity. Light uses warm ivory, white, soft cream, and bronze for readable accent text. Gold fills carry navy-black text.
 
-| Role | Color | Text on its intended surface |
+### Palette
+
+Use `border` or `input` for control boundaries and `border-subtle` for decorative dividers. Use textual labels and distinct icons for dietary and order statuses. Reserve decorative gold and translucent glows for ornament. The available crest is baked into a dark tile in `logo.png`. Keep that dark backing in both themes and use the current-color shield-and-utensils mark on the public site. Auth uses the dining photo with a navy overlay in dark and a light ivory wash in light. Receipt routes and print output use monochrome paper colors. QR images preserve the encoder's white tile and four-module quiet zone.
+
+| Token | Light | Dark |
 | --- | --- | --- |
-| Page | `#101419` | Off-white `#F1EEE6` |
-| Panel | `#151C24` | Off-white `#F1EEE6` |
-| Raised control | `#202934` | Blue-grey `#B4BDC7` |
-| Gold action | `#D7AE46` | Ink `#19160D` |
-| Gold heading and outline | `#E3BD62` | On dark surfaces or chip surface `#342B1B` |
-| Veg | `#80D8A2` | On `#19352A` with a leaf icon |
-| Non-veg and errors | `#FFA39A` | On `#3C2528` with a drumstick icon for dishes |
-| Focus and control edge | `#E3BD62` and `#907544` | Visible against dark surfaces |
+| `background` | `#FAF6ED` | `#101419` |
+| `foreground` | `#192433` | `#F1EEE6` |
+| `surface` | `#FFFFFF` | `#151C24` |
+| `surface-raised` | `#F3EBDC` | `#202934` |
+| `border` | `#866C46` | `#907544` |
+| `border-subtle` | `#D6C6AB` | `#56482C` |
+| `muted` | `#F3EBDC` | `#202934` |
+| `muted-foreground` | `#4E5661` | `#B4BDC7` |
+| `primary` | `#D7AE46` | `#D7AE46` |
+| `primary-hover` | `#E3BD62` | `#E3BD62` |
+| `primary-foreground` | `#19160D` | `#19160D` |
+| `accent-text` | `#704B16` | `#E3BD62` |
+| `decorative-gold` | `#E3BD62` | `#E3BD62` |
+| `ring` | `#78531C` | `#E3BD62` |
+| `input` | `#866C46` | `#907544` |
+| `success` | `#205C3D` | `#80D8A2` |
+| `warning` | `#704B16` | `#E3BD62` |
+| `danger` | `#982F38` | `#FFA39A` |
+| `destructive-foreground` | `#FFFFFF` | `#19160D` |
+| `info` | `#2F537C` | `#9DCAFF` |
+| `veg` | `#205C3D` | `#80D8A2` |
+| `non-veg` | `#982F38` | `#FFA39A` |
+| `success-subtle` | `#E4F2E9` | `#19352A` |
+| `warning-subtle` | `#F6EAD1` | `#342B1B` |
+| `danger-subtle` | `#F9E6E5` | `#3C2528` |
+| `info-subtle` | `#E6EFFA` | `#1C3045` |
+| `overlay` | `#192433A6` | `#080B10C9` |
+| `glow` | `#A3691629` | `#D7AE4626` |
+| `glow-soft` | `#A3691614` | `#E3BD6214` |
+| `auth-overlay` | `#FAF6EDB3` | `#101419CC` |
+| `crest-surface` | `#101419` | `#101419` |
+| `paper` | `#FFFFFF` | `#FFFFFF` |
+| `print-ink` | `#000000` | `#000000` |
+| `chart-1` | `#704B16` | `#E3BD62` |
+| `chart-2` | `#205C3D` | `#80D8A2` |
+| `chart-3` | `#2F537C` | `#9DCAFF` |
+| `chart-4` | `#982F38` | `#FFA39A` |
+| `chart-5` | `#663C8C` | `#D8B1FA` |
 
-Use Newsreader for the restaurant wordmark and display headings and Instrument Sans for the body and controls. Load both via `next/font/google`. Prices use tabular numerals. Use at least 12 px text and 44 px controls. Use a 2 px offset focus ring, textual status labels, and a single motion-safe entrance on the welcome page.
+### Checked contrast
 
-The palette checks use WCAG relative luminance. Off-white on the page and card measures 15.94:1 and 14.80:1. Blue-grey on the raised control measures 7.73:1. Gold on the card measures 9.58:1. Dark text on the gold action measures 8.63:1. Veg and non-veg markers measure 7.74:1 and 7.37:1 on their chip surfaces. The control edge measures 3.37:1 against the raised control.
+Run `npm run check:contrast` to calculate ratios using the actual CSS token values. Normal text uses a 4.5:1 threshold and UI boundaries and non-text icons use 3:1. Values below are ratios to one.
 
-Use 4 px corners on badges, 8 px on buttons and inputs, 12 px on cards and photos, and 16 px on modal surfaces. Category chips are pills. Use a thin gold hairline on cards and reserve a low gold glow for primary actions.
+| Foreground / background | Minimum | Light | Dark |
+| --- | ---: | ---: | ---: |
+| `foreground` / `background` | 4.5 | 14.51 | 15.94 |
+| `foreground` / `surface` | 4.5 | 15.65 | 14.80 |
+| `foreground` / `surface-raised` | 4.5 | 13.21 | 12.68 |
+| `muted-foreground` / `background` | 4.5 | 6.89 | 9.72 |
+| `muted-foreground` / `surface` | 4.5 | 7.43 | 9.03 |
+| `muted-foreground` / `surface-raised` | 4.5 | 6.27 | 7.73 |
+| `accent-text` / `background` | 4.5 | 7.19 | 10.32 |
+| `accent-text` / `surface` | 4.5 | 7.76 | 9.58 |
+| `accent-text` / `surface-raised` | 4.5 | 6.55 | 8.21 |
+| `danger` / `background` | 4.5 | 6.96 | 9.64 |
+| `danger` / `surface` | 4.5 | 7.50 | 8.96 |
+| `danger` / `surface-raised` | 4.5 | 6.33 | 7.67 |
+| `primary-foreground` / `primary` | 4.5 | 8.63 | 8.63 |
+| `primary-foreground` / `primary-hover` | 4.5 | 10.09 | 10.09 |
+| `destructive-foreground` / `danger` | 4.5 | 7.50 | 9.43 |
+| `accent-text` / `warning-subtle` | 4.5 | 6.50 | 7.78 |
+| `accent-text` / `info-subtle` | 4.5 | 6.68 | 7.52 |
+| `success` / `success-subtle` | 4.5 | 6.83 | 7.74 |
+| `warning` / `warning-subtle` | 4.5 | 6.50 | 7.78 |
+| `danger` / `danger-subtle` | 4.5 | 6.24 | 7.37 |
+| `info` / `info-subtle` | 4.5 | 6.83 | 7.91 |
+| `veg` / `success-subtle` | 4.5 | 6.83 | 7.74 |
+| `non-veg` / `danger-subtle` | 4.5 | 6.24 | 7.37 |
+| `print-ink` / `paper` | 4.5 | 21.00 | 21.00 |
+| `ring` / `background` | 3.0 | 6.38 | 10.32 |
+| `ring` / `surface` | 3.0 | 6.88 | 9.58 |
+| `ring` / `surface-raised` | 3.0 | 5.81 | 8.21 |
+| `border` / `background` | 3.0 | 4.58 | 4.24 |
+| `border` / `surface` | 3.0 | 4.94 | 3.93 |
+| `border` / `surface-raised` | 3.0 | 4.17 | 3.37 |
+| `input` / `background` | 3.0 | 4.58 | 4.24 |
+| `input` / `surface` | 3.0 | 4.94 | 3.93 |
+| `input` / `surface-raised` | 3.0 | 4.17 | 3.37 |
+| `chart-1` / `surface` | 3.0 | 7.76 | 9.58 |
+| `chart-2` / `surface` | 3.0 | 7.90 | 10.02 |
+| `chart-3` / `surface` | 3.0 | 7.93 | 10.07 |
+| `chart-4` / `surface` | 3.0 | 7.50 | 8.96 |
+| `chart-5` / `surface` | 3.0 | 8.11 | 9.47 |
 
-The welcome page puts the table number above the banner and verification form. The menu keeps search and category navigation above a single column of dish cards. Each card has a reserved square image slot, a dietary marker, the current price, and an action. The fixed cart launcher appears after a dish is added. The item customizer retains size, extras, notes, quantity, and the live total.
+### Customer layouts
 
-Use database restaurant, table, and dish data. Offers and ratings require a feature switch and real data. Missing brand and dish media use designed fallbacks.
+The welcome page puts the table number above the banner and verification form. The menu keeps search and category navigation above a single column of dish cards. Each card reserves a square photo slot and includes the dietary marker, price, and action. The fixed cart launcher appears after a dish is added. The customizer keeps size, extras, notes, quantity, and the live total together.
+
+Use restaurant, table, and dish data from the database. Offers and ratings require a feature switch and real data. Missing media use designed fallbacks.
 
 `PHONE_VERIFICATION_AT` defaults to `entry`. Set it to `checkout` to show the menu first and verify the guest when they place an order.
+
+### Manual theme checks
+
+1. At 390 px and 1344 px, open Home in a fresh browser profile with the OS set to Light, then Dark. The initial choice is Dark in both cases. Select System, switch the OS preference with the page open, and check that the page and native controls follow it.
+2. Open Theme by keyboard in the public header, the mobile navigation drawer, both auth forms, and the customer headers. Use the arrow keys on the radio group, check the visible selection and focus ring, then press Escape to return focus to the trigger. Reload and navigate between routes to check the saved choice and first paint.
+3. Use Login and Sign up with invalid entries to check focus and error visibility. On a test table, verify with OTP, search and filter the menu, open a customizable dish, edit quantities, and review the cart. Switch theme with the cart and modifier sheet open and check that entered values persist.
+4. Open a test order, check its progress and payment status, and try payment through Razorpay test mode. Check paid and failed states, the rating controls, and a toast in both themes. Enable reduced motion and check the loading states.
+5. View a receipt and its PDF after selecting each theme. Check Print Preview for black ink on white and verify that selecting a theme before opening the receipt still applies when returning to the order. Scan a table QR from its white tile with another device.
 
 ## The Corner Table admin
 
@@ -42,20 +125,7 @@ Pair status text with line icons. Off-white on the panel measures 14.80:1, blue-
 
 The Dashboard uses IST business-day boundaries. Count orders by placement time and revenue by when payments were recorded as paid. Average ticket uses distinct paid orders. Compare to yesterday only when the prior value provides a baseline. The shell reports the time of the last successful active-order poll, while the Dashboard refreshes its server summary every 15 seconds while visible. QR cards and receipts use black text on white when printed.
 
-## Plan
-
-### Light palette
-
-| Token | Hex | Role |
-| --- | --- | --- |
-| House green | `#225746` | Brand, primary actions, success |
-| Porcelain | `#F4F7F5` | Cool page surface and the base for neutral tints |
-| Ink | `#1E2925` | Text and the base for neutral borders |
-| Slate blue | `#315777` | Links, informative statuses, and focus |
-| Amber | `#78520D` | Warning and attention |
-| Garnet | `#A62B3B` | Errors and destructive actions |
-
-House green carries forward the existing identity. It gives guest actions a familiar anchor and lets the admin workspace stay quiet. Raised surfaces use white. Semantic badges pair tints with a readable label and a distinct icon.
+## Shared layout guidelines
 
 ### Typography
 
@@ -71,7 +141,7 @@ Use Newsreader for guest restaurant and section headings. Its editorial serif gi
 | Admin rows and controls | Instrument Sans | 14 / 20 px | 400 / 600 | 0 |
 | Metadata | Instrument Sans | 12 / 16 px | 500 | 0.01em |
 
-Cap long prose at 70ch. Keep guest controls at least 44 × 44 px. Give controls a 2 px blue focus outline with an offset and suppress nonessential motion when reduced motion is requested.
+Cap long prose at 70ch. Keep guest controls at least 44 × 44 px. Give controls a 2 px theme-colored focus outline with an offset and suppress nonessential motion when reduced motion is requested.
 
 ### Shape and depth
 
@@ -114,17 +184,6 @@ Order tracking          Admin dashboard
 ### Signature detail
 
 Spend the visual emphasis on one table ticket at the top of the guest menu. A double rule and a large, legible table number recall a printed restaurant check and help guests confirm where their food will arrive. Keep the rest of the interface quiet. The ticket belongs to a later page stage.
-
-## Review and revisions
-
-| Checklist item | Revision in this plan |
-| --- | --- |
-| Cream with terracotta or black with neon | Chose cool porcelain, house green, and muted slate blue. |
-| Repeated rounded cards and soft grey shadows | Moved routine content to rows and separators. Reserved elevation for floating UI and assigned radii by hierarchy. |
-| Tracked uppercase labels above headings | Removed decorative eyebrows. Use sentence-case page and section headings. |
-| Highlighted headline words | Set each display heading as a single typographic treatment. |
-| Repeated arrows or decorative numbers | Removed ornamental arrows. Keep the table number for identification and progress markers for real steps. |
-| Decorative gradient washes | Switched to solid surfaces and concentrated the visual emphasis on the table ticket. |
 
 ## Copy
 

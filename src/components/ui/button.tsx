@@ -16,7 +16,7 @@ const buttonVariants = cva(
         outline: secondary,
         secondary,
         quiet: "text-accent hover:bg-info-subtle",
-        destructive: "bg-destructive text-white hover:bg-destructive/90",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
       },
     },
     defaultVariants: { variant: "default" },

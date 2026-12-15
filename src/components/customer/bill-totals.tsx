@@ -9,7 +9,7 @@ export function BillTotals({ subtotal, tax, total, taxPercent, discount }: {
       {discount !== undefined && <div className="flex flex-wrap justify-between gap-x-3 text-success"><dt>Discounts</dt><dd>−<Price amount={discount} /></dd></div>}
       <div className="flex flex-wrap justify-between gap-x-3 text-muted-foreground"><dt>{taxPercent === undefined ? "Tax" : `Taxes (${taxPercent}%)`}</dt><dd><Price amount={tax} /></dd></div>
       <div className="flex flex-wrap justify-between gap-x-3 border-t border-border pt-2 text-base font-semibold">
-        <dt>Grand total</dt><dd className="text-primary"><Price amount={total} /></dd>
+        <dt>Grand total</dt><dd className="text-accent-text"><Price amount={total} /></dd>
       </div>
     </dl>
   );

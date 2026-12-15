@@ -34,7 +34,7 @@ export function ActiveOrderBanner({ restaurantId, tableId }: { restaurantId: str
       <aside aria-label="Active table order"
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-surface border border-border bg-success-subtle px-4 py-2"
       >
-        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+        <p className="flex items-center gap-2 text-sm font-semibold text-accent-text">
           <ReceiptText aria-hidden="true" className="size-5" />
           Order {orderStatusLabels[order.status].toLowerCase()}
         </p>

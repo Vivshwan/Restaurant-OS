@@ -86,14 +86,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <Card aria-labelledby="auth-heading" className="auth-card space-y-5 rounded-overlay border-control-border p-5 shadow-[0_0_42px_#d7ae461c] sm:p-7">
+    <Card aria-labelledby="auth-heading" className="auth-card space-y-5 rounded-overlay border-control-border p-5 shadow-[0_0_42px_var(--glow-soft)] sm:p-7">
       <header className="space-y-3">
-        <p className="flex items-center gap-2 text-sm text-primary">
+        <p className="flex items-center gap-2 text-sm text-accent-text">
           <HomeMark className="size-6" />
           <span>Restaurant-OS <span aria-hidden="true">·</span> {brand.name}</span>
         </p>
         <div className="space-y-1">
-          <h1 id="auth-heading" className="font-display text-[2.2rem] leading-tight font-semibold text-primary sm:text-[2.65rem]">
+          <h1 id="auth-heading" className="font-display text-[2.2rem] leading-tight font-semibold text-accent-text sm:text-[2.65rem]">
             {isSignup ? "Create account" : "Welcome back"}
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -122,9 +122,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               const hasPasswordHint = isSignup && isPassword;
               return (
                 <FormItem className="gap-1.5">
-                  <FormLabel className="text-sm text-primary">{label}</FormLabel>
+                  <FormLabel className="text-sm text-accent-text">{label}</FormLabel>
                   <div className="relative">
-                    <Icon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
+                    <Icon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-accent-text" />
                     <FormControl aria-describedby={hasPasswordHint ? "signup-password-hint" : undefined}>
                       <Input {...field}
                         className={isPassword ? "bg-muted pr-22 pl-10" : "bg-muted pl-10"}
@@ -171,7 +171,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </Form>
       <p className="flex flex-wrap items-center justify-center gap-x-2 border-t border-border pt-2 text-center text-sm text-muted-foreground">
         {isSignup ? "Already have an account?" : "New here?"}
-        <Link className="inline-flex min-h-11 min-w-11 items-center rounded-control font-semibold text-primary underline underline-offset-4" href={isSignup ? "/login" : "/signup"}>
+        <Link className="inline-flex min-h-11 min-w-11 items-center rounded-control font-semibold text-accent-text underline underline-offset-4" href={isSignup ? "/login" : "/signup"}>
           {isSignup ? "Log in" : "Create account"}
         </Link>
       </p>

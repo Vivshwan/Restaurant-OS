@@ -43,7 +43,7 @@ export default async function TablePage({ params }: {
         {header}
         <section className="relative isolate mx-auto flex min-h-51 w-full max-w-3xl items-center overflow-hidden border-y border-primary/40 px-4 py-7 sm:min-h-64 sm:px-6">
           {banner ? (
-            <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 w-[66%] overflow-hidden mask-[linear-gradient(to_right,transparent_6%,black_52%)]">
+            <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 w-[66%] overflow-hidden opacity-(--welcome-photo-opacity) mask-[linear-gradient(to_right,transparent_6%,var(--foreground)_52%)]">
               <Image src={banner} alt="" fill sizes="(min-width: 768px) 507px, 66vw" loading="eager"
                 className={banner === brand.welcomeBannerFallback
                   ? "origin-[88%_52%] scale-[2.4] object-cover object-[88%_52%]"
@@ -52,12 +52,12 @@ export default async function TablePage({ params }: {
           ) : (
             <div aria-hidden="true" className="absolute inset-y-0 right-0 -z-10 flex w-3/5 items-center justify-end bg-card pr-4 sm:pr-14">
               <span className="grid size-36 place-items-center rounded-full border-4 border-double border-primary/60 bg-warning-subtle sm:size-48">
-                <Utensils className="size-14 text-primary" strokeWidth={1.25} />
+                <Utensils className="size-14 text-accent-text" strokeWidth={1.25} />
               </span>
             </div>
           )}
           <div className="w-fit max-w-[75%] py-2 pr-2">
-            <h1 className="font-display text-4xl leading-none font-semibold text-primary sm:text-5xl">Welcome to<br />{tableLabel(number)}</h1>
+            <h1 className="font-display text-4xl leading-none font-semibold text-accent-text sm:text-5xl">Welcome to<br />{tableLabel(number)}</h1>
             <p className="mt-2 text-xs tracking-wide text-muted-foreground uppercase">Dine-in ordering</p>
           </div>
         </section>
@@ -66,9 +66,9 @@ export default async function TablePage({ params }: {
         </div>
         <footer className="mt-auto border-t border-border bg-card px-4 py-3">
           <ul className="mx-auto flex max-w-xl flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-            <li className="flex items-center gap-1.5"><Armchair aria-hidden="true" className="size-4 text-primary" />Order from your seat</li>
-            <li className="flex items-center gap-1.5"><LockKeyhole aria-hidden="true" className="size-4 text-primary" />Secure one-time code</li>
-            <li className="flex items-center gap-1.5"><CreditCard aria-hidden="true" className="size-4 text-primary" />Pay at the table</li>
+            <li className="flex items-center gap-1.5"><Armchair aria-hidden="true" className="size-4 text-accent-text" />Order from your seat</li>
+            <li className="flex items-center gap-1.5"><LockKeyhole aria-hidden="true" className="size-4 text-accent-text" />Secure one-time code</li>
+            <li className="flex items-center gap-1.5"><CreditCard aria-hidden="true" className="size-4 text-accent-text" />Pay at the table</li>
           </ul>
         </footer>
       </GuestTheme>

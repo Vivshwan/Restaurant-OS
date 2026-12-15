@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 export const brand = {
   name: "The Corner Table",
   logo: "/images/brand/logo.svg",
@@ -7,49 +5,10 @@ export const brand = {
   welcomeBanner: "/images/brand/welcome-banner.webp",
   welcomeBannerFallback: "/images/brand/welcome-banner.png",
   heroDining: "/images/brand/hero-dining.webp",
-  authBackground: "/images/brand/auth-bg.webp",
+  authBackground: "/images/brand/hero-dining.webp",
+  checkoutAccent: "#d7ae46",
   address: null as string | null,
   openingHours: null as string | null,
   contactPhone: null as string | null,
   contactEmail: null as string | null,
-  colors: {
-    background: "#101419",
-    card: "#151c24",
-    muted: "#202934",
-    foreground: "#f1eee6",
-    mutedForeground: "#b4bdc7",
-    gold: "#e3bd62",
-    goldSurface: "#342b1b",
-    action: "#d7ae46",
-    actionText: "#19160d",
-    border: "#56482c",
-    controlBorder: "#907544",
-    veg: "#80d8a2",
-    vegSurface: "#19352a",
-    nonVeg: "#ffa39a",
-    nonVegSurface: "#3c2528",
-    scrim: "#080b10c9",
-  },
 };
-
-const { colors } = brand;
-export const guestColors = {
-  "--background": colors.background,
-  "--card": colors.card,
-  "--muted": colors.muted,
-  "--foreground": colors.foreground,
-  "--muted-foreground": colors.mutedForeground,
-  "--primary": colors.gold,
-  "--primary-foreground": colors.actionText,
-  "--guest-action": colors.action,
-  "--accent": colors.gold,
-  "--info-subtle": colors.muted,
-  "--warning-subtle": colors.goldSurface,
-  "--border": colors.border,
-  "--control-border": colors.controlBorder,
-  "--success": colors.veg,
-  "--success-subtle": colors.vegSurface,
-  "--destructive": colors.nonVeg,
-  "--danger-subtle": colors.nonVegSurface,
-  "--scrim": colors.scrim,
-} as CSSProperties;

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
+import { ThemeScript } from "@/components/shared/theme-script";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -23,11 +24,12 @@ export const metadata: Metadata = {
   description: "Manage restaurant menus, orders, tables, inventory, and sales with Restaurant-OS.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#225746" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${newsreader.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${instrumentSans.variable} ${newsreader.variable}`}>
+      <head><ThemeScript /></head>
       <body className="min-h-screen antialiased">
         {children}
         <Toaster />

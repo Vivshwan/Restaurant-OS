@@ -37,7 +37,7 @@ export async function ReceiptPage({ bill, path, backPath, backLabel, searchParam
 }) {
   const { paper, pdf } = await searchParams;
   return (
-    <div className={styles.layout}>
+    <div data-receipt-page className={`receipt-paper ${styles.layout}`}>
       <ReceiptToolbar initialPaper={receiptPaperSize(paper)} path={path} backPath={backPath} backLabel={backLabel}
         pdfUnavailable={pdf === "unavailable"}>
         <Receipt bill={bill} Section={Section} Row={Row} />

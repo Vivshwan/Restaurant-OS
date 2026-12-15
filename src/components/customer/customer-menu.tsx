@@ -1,6 +1,6 @@
 "use client";
 
-import { Leaf, Search, SlidersHorizontal, Tag, Utensils } from "lucide-react";
+import { Check, Leaf, Search, SlidersHorizontal, Tag, Utensils } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { CartCheckout } from "@/components/customer/cart-checkout";
@@ -144,7 +144,9 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
                           aria-current={selectedCategory === category.id ? "location" : undefined}
                           className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted focus-visible:-outline-offset-2 aria-[current=location]:border-primary aria-[current=location]:bg-primary aria-[current=location]:text-primary-foreground aria-[current=location]:hover:bg-primary"
                         >
-                          <Utensils aria-hidden="true" className="size-3.5" />
+                          {selectedCategory === category.id
+                            ? <Check aria-hidden="true" className="size-3.5" />
+                            : <Utensils aria-hidden="true" className="size-3.5" />}
                           {category.name}
                         </a>
                       </li>
@@ -164,7 +166,7 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
           </div>
         )}
 
-        {features.offers && activeOffer && <p className="flex items-center justify-center gap-2 border-b border-border bg-warning-subtle px-4 py-2 text-center text-sm text-primary">
+        {features.offers && activeOffer && <p className="flex items-center justify-center gap-2 border-b border-border bg-warning-subtle px-4 py-2 text-center text-sm text-accent-text">
           <Tag aria-hidden="true" className="size-4 shrink-0" />{activeOffer}
         </p>}
 

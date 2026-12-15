@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   const photo = existsSync(join(process.cwd(), "public", brand.authBackground.slice(1))) ? brand.authBackground : undefined;
 
   return (
-    <GuestTheme className="relative isolate flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_88%_15%,#e3bd6219,transparent_44%),radial-gradient(ellipse_at_12%_95%,#e3bd6214,transparent_46%)]">
+    <GuestTheme className="relative isolate flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_88%_15%,var(--glow),transparent_44%),radial-gradient(ellipse_at_12%_95%,var(--glow-soft),transparent_46%)]">
       {photo && <AuthBackground src={photo} />}
       <SkipLink />
       <AuthHeader />

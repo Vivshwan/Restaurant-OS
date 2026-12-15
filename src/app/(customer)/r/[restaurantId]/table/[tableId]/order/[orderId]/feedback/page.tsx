@@ -74,8 +74,8 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
         </Card>
         {showThanks ? (
           <Card className="space-y-3 p-4">
-            <Heart aria-hidden="true" className="size-5 text-primary" />
-            <h2 className="font-display text-2xl font-semibold text-primary">{order.feedback ? "Thank you for your feedback" : "Thank you for dining with us"}</h2>
+            <Heart aria-hidden="true" className="size-5 text-accent-text" />
+            <h2 className="font-display text-2xl font-semibold text-accent-text">{order.feedback ? "Thank you for your feedback" : "Thank you for dining with us"}</h2>
             {order.feedback && <div className="space-y-2 rounded-control border border-border bg-muted p-3 text-sm">
               <p className="font-semibold">Your rating · {order.feedback.rating} / 5</p>
               {order.feedback.comment && <p className="whitespace-pre-wrap wrap-break-word text-muted-foreground">{order.feedback.comment}</p>}

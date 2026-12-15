@@ -55,7 +55,7 @@ export function FeedbackForm({ scope, skipPath, tags }: { scope: OrderScope; ski
 
   return (
     <form onSubmit={submit} className="space-y-3" aria-busy={isSubmitting}>
-      <h2 id="feedback" tabIndex={-1} className="scroll-mt-5 rounded-detail text-center font-display text-2xl font-semibold text-primary">How was your dining experience?</h2>
+      <h2 id="feedback" tabIndex={-1} className="scroll-mt-5 rounded-detail text-center font-display text-2xl font-semibold text-accent-text">How was your dining experience?</h2>
       <fieldset disabled={isSubmitting} className="space-y-2">
         <legend className="sr-only">Rating (required)</legend>
         <div className="grid grid-cols-5 gap-1">
@@ -66,7 +66,7 @@ export function FeedbackForm({ scope, skipPath, tags }: { scope: OrderScope; ski
                 <input type="radio" name="rating" value={value} required checked={rating === value}
                   onChange={() => setRating(value)} className="peer sr-only" />
                 <span className="grid min-h-16 min-w-11 justify-items-center gap-0.5 rounded-control px-0.5 py-2 text-center text-xs text-muted-foreground hover:bg-muted peer-checked:bg-warning-subtle peer-checked:font-semibold peer-checked:text-warning peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring">
-                  <Star aria-hidden="true" className={cn("size-7 sm:size-8", value <= rating ? "fill-warning text-warning" : "text-primary")} />
+                  <Star aria-hidden="true" className={cn("size-7 sm:size-8", value <= rating ? "fill-warning text-warning" : "text-accent-text")} />
                   <span className="sr-only">{value} {value === 1 ? "star" : "stars"}, </span>{label}
                 </span>
               </label>
@@ -92,7 +92,8 @@ export function FeedbackForm({ scope, skipPath, tags }: { scope: OrderScope; ski
         <Label htmlFor="comment">Comment (optional)</Label>
         <textarea id="comment" name="comment" rows={3} maxLength={MAX_FEEDBACK_COMMENT_LENGTH} disabled={isSubmitting}
           aria-describedby="comment-count" value={comment} onChange={(event) => setComment(event.target.value)}
-          placeholder="Write your thoughts…" className="min-h-20 w-full rounded-control border border-control-border bg-muted px-3 py-2 text-base" />
+          placeholder="Write your thoughts…"
+          className="min-h-20 w-full rounded-control border border-control-border bg-muted px-3 py-2 text-base placeholder:text-muted-foreground" />
         <p id="comment-count" className="text-right text-xs tabular-nums text-muted-foreground">{comment.length} / {MAX_FEEDBACK_COMMENT_LENGTH}</p>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

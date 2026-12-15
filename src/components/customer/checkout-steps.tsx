@@ -10,7 +10,7 @@ export function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
         return (
           <Fragment key={label}>
             {index > 0 && <li aria-hidden="true"><ArrowRight className="size-3.5 text-muted-foreground" /></li>}
-            <li aria-current={current === step ? "step" : undefined} className={cn("flex items-center gap-1", current >= step ? "text-primary" : "text-muted-foreground")}>
+            <li aria-current={current === step ? "step" : undefined} className={cn("flex items-center gap-1", current >= step ? "text-accent-text" : "text-muted-foreground")}>
               <span>{step} {label}</span>{current > step && <><Check aria-hidden="true" className="size-3.5" /><span className="sr-only"> complete</span></>}
             </li>
           </Fragment>

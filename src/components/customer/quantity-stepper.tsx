@@ -12,9 +12,9 @@ export function QuantityStepper({ name, quantity, onChange, canIncrease = true, 
   increaseRef?: Ref<HTMLButtonElement>;
 }) {
   return (
-    <div className="inline-flex shrink-0 items-center rounded-control border border-control-border bg-card text-primary">
+    <div className="inline-flex shrink-0 items-center rounded-control border border-control-border bg-card text-accent-text">
       <Button
-        type="button" variant="quiet" className="size-11 px-0 text-primary"
+        type="button" variant="quiet" className="size-11 px-0 text-accent-text"
         disabled={quantity <= minimum}
         aria-label={`Decrease ${name} quantity`} onClick={(event) => onChange(quantity - 1, event.detail === 0)}
       >
@@ -24,7 +24,7 @@ export function QuantityStepper({ name, quantity, onChange, canIncrease = true, 
         <span className="sr-only">{name} quantity: </span>{quantity}
       </output>
       <Button
-        type="button" variant="quiet" className="size-11 px-0 text-primary"
+        type="button" variant="quiet" className="size-11 px-0 text-accent-text"
         ref={increaseRef}
         aria-label={`Increase ${name} quantity`} onClick={(event) => onChange(quantity + 1, event.detail === 0)}
         disabled={!canIncrease || quantity >= MAX_ITEM_QUANTITY}
