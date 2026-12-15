@@ -19,7 +19,7 @@ export function ConfirmDelete({ title, description, pending, onConfirm, label = 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-9 text-destructive" disabled={pending} aria-label={title}>{triggerIcon}{label}</Button>
+        <Button type="button" variant="outline" className="h-11 text-destructive" disabled={pending} aria-label={title}>{triggerIcon}{label}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle className="pr-6 text-lg font-semibold">{title}</AlertDialogTitle>

@@ -169,8 +169,8 @@ export function StockTab({ items, report, status: initialStatus, refresh, naviga
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Ingredient category">
         {["", ...new Set(items.map((item) => item.category))].map((value) => <button key={value} type="button" aria-pressed={category === value}
-          className={cn("min-h-9 rounded-full border border-control-border px-3 text-xs font-medium hover:bg-muted",
-            category === value && "border-primary bg-warning-subtle text-primary")}
+          className={cn("min-h-11 rounded-full border border-control-border px-3 text-xs font-medium hover:bg-muted",
+            category === value && "border-accent-text bg-warning-subtle text-accent-text")}
           onClick={() => setCategory(value)}>{value || "All categories"}</button>)}
       </div>
     </Card>

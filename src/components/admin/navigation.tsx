@@ -42,8 +42,8 @@ export function AdminNavigation({ expanded, lowStock, activeOrders, onNavigate }
                   }
                   onNavigate?.();
                 }} title={label} aria-current={active ? "page" : undefined} className={cn(
-                "relative flex min-h-10 items-center gap-2.5 rounded-control border border-transparent px-3 text-sm font-medium",
-                active ? "border-primary/80 bg-success-subtle font-semibold text-primary shadow-[inset_0_0_12px_#e3bd6217]" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                "relative flex min-h-11 items-center gap-2.5 rounded-control border border-transparent px-3 text-sm font-medium",
+                active ? "border-admin-active bg-warning-subtle font-semibold text-admin-active shadow-[inset_0_0_12px_var(--glow-soft)]" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}>
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
                 <span className={labelClass}>{label}</span>

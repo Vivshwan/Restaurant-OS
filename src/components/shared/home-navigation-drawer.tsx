@@ -4,7 +4,7 @@ import { Menu } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { ThemeToggle, isThemeMenuOpen } from "@/components/shared/theme-toggle";
 
 export function HomeNavigationDrawer({ account }: { account: ReactNode }) {
   const focusDestination = useRef(false);
@@ -18,10 +18,7 @@ export function HomeNavigationDrawer({ account }: { account: ReactNode }) {
       </SheetTrigger>
       <SheetContent className="guest-theme max-w-xs"
         onEscapeKeyDown={(event) => {
-          if (event.target instanceof Element &&
-            event.target.closest("[data-theme-toggle]")?.querySelector('[aria-expanded="true"]')) {
-            event.preventDefault();
-          }
+          if (isThemeMenuOpen(event.target)) event.preventDefault();
         }}
         onCloseAutoFocus={(event) => {
           if (!focusDestination.current) return;

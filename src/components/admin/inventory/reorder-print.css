@@ -1,6 +1,6 @@
 @media print {
   body:has(.inventory-print) {
-    background: white;
+    background: var(--paper);
   }
 
   body:has(.inventory-print) * {
@@ -25,8 +25,8 @@
   body:has(.inventory-print) .inventory-print,
   body:has(.inventory-print) .inventory-print * {
     visibility: visible;
-    color: black !important;
-    background: white !important;
+    color: var(--print-ink) !important;
+    background: var(--paper) !important;
     box-shadow: none !important;
   }
 

@@ -52,9 +52,9 @@ function elapsedTime(placedAt: string, now: number) {
 }
 
 const columns = [
-  { statuses: ["PLACED"], title: "Placed", tone: "info", icon: ClipboardList, border: "border-accent/30" },
-  { statuses: ["PREPARING"], title: "Preparing", tone: "warning", icon: ChefHat, border: "border-warning/30" },
-  { statuses: ["SERVED", "COMPLETED"], title: "Served and completed", tone: "success", icon: Check, border: "border-success/30" },
+  { statuses: ["PLACED"], title: "Placed", tone: "info", icon: ClipboardList, border: "border-info" },
+  { statuses: ["PREPARING"], title: "Preparing", tone: "warning", icon: ChefHat, border: "border-warning" },
+  { statuses: ["SERVED", "COMPLETED"], title: "Served and completed", tone: "success", icon: Check, border: "border-success" },
 ] as const;
 
 const placedTime = new Intl.DateTimeFormat("en-IN", {
@@ -77,10 +77,10 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
 
   return (
     <Card aria-label={`Table ${order.tableNumber}, order ${orderRef}`}
-      className={cn("space-y-3 p-3 xl:p-4", isNew && "border-accent/75")}>
+      className={cn("space-y-3 p-3 xl:p-4", isNew ? "border-info" : "border-border-subtle")}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <h3 className="wrap-break-word text-lg leading-tight font-semibold lg:text-xl">Table {String(order.tableNumber).padStart(2, "0")}</h3>
-        <Price amount={Number(order.total)} className="text-base font-semibold text-primary" />
+        <Price amount={Number(order.total)} className="text-base font-semibold text-accent-text" />
       </div>
       <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xs tabular-nums text-muted-foreground">
         <span className="font-semibold">#{orderRef}</span>
@@ -91,7 +91,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
       <p className="wrap-break-word text-xs text-muted-foreground">
         {order.customerName}{order.maskedPhone && <span> · {order.maskedPhone}</span>}
       </p>
-      {order.items.length > 0 && <ul className="space-y-2 border-y border-border py-3 text-sm md:text-base">
+      {order.items.length > 0 && <ul className="space-y-2 border-y border-border-subtle py-3 text-sm md:text-base">
         {order.items.map((item) => (
           <li key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
             <span className="font-semibold tabular-nums">{item.quantity}×</span>
@@ -111,7 +111,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
         {served && <StatusBadge label={order.payment ? "Paid" : "Unpaid"} tone={order.payment ? "success" : "warning"} />}
         {isNew && <StatusBadge label="New" tone="info" />}
       </div>
-      <div className="flex flex-wrap gap-1.5 [&_a]:h-9 [&_a]:min-w-0 [&_a]:px-2 [&_a]:text-xs [&_button]:h-9 [&_button]:min-w-0 [&_button]:px-2 [&_button]:text-xs">
+      <div className="flex flex-wrap gap-1.5 [&_a]:min-h-11 [&_a]:px-2 [&_a]:text-xs [&_button]:min-h-11 [&_button]:px-2 [&_button]:text-xs">
         {nextStatus && (
           <Button type="button" disabled={pending} onClick={() => void submit({ status: nextStatus })}>
             {nextStatus === "PREPARING" ? <ChefHat aria-hidden="true" className="size-3.5" /> : <Check aria-hidden="true" className="size-3.5" />}
@@ -127,7 +127,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
           onConfirm={() => submit({ status: "CANCELLED", stockAction: order.stockWasDeducted ? stockAction : undefined })}>
           {order.stockWasDeducted && <label className="grid gap-1 text-sm">
             Stock action
-            <select className="min-h-11 rounded-control border border-control-border bg-muted px-3 py-2 text-sm focus-visible:outline-primary" disabled={pending}
+            <select className="min-h-11 rounded-control border border-control-border bg-muted px-3 py-2 text-sm" disabled={pending}
               value={stockAction ?? (served ? "" : "RESTORE")}
               onChange={(event) => setStockAction(event.target.value === "RESTORE" || event.target.value === "WASTE" ? event.target.value : undefined)}>
               <option value="" disabled>Choose an action</option>
@@ -239,7 +239,7 @@ export function LiveOrderBoard({ initialOrders, completed, restaurantName, count
             {failed ? "Retrying automatically." : "Refreshes every " + adminPollIntervalMs / 1000 + "s"}
           </p>
         </div>
-        <Button type="button" variant="outline" className="h-9 px-2.5 text-xs" aria-pressed={muted} onClick={toggleMute}>
+        <Button type="button" variant="outline" className="px-2.5 text-xs" aria-pressed={muted} onClick={toggleMute}>
           {muted ? <VolumeX aria-hidden="true" className="size-4" /> : <Volume2 aria-hidden="true" className="size-4" />}
           Mute order alerts
           <span aria-hidden="true" className="border-l border-border pl-2 text-muted-foreground">{muted ? "Muted" : "Sound on"}</span>
@@ -250,8 +250,8 @@ export function LiveOrderBoard({ initialOrders, completed, restaurantName, count
           const columnOrders = [...orders, ...completed].filter((order) => statuses.some((status) => status === order.status));
           return (
             <section key={title} aria-labelledby={`orders-${tone}`} className={cn("min-w-0 overflow-hidden rounded-surface border bg-card", border)}>
-              <h2 id={`orders-${tone}`} className={cn("flex items-center gap-2 border-b border-border px-3 py-3 text-sm font-semibold xl:px-4 xl:text-base",
-                tone === "info" ? "bg-info-subtle text-accent" : tone === "warning" ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success")}>
+              <h2 id={`orders-${tone}`} className={cn("flex items-center gap-2 border-b px-3 py-3 text-sm font-semibold xl:px-4 xl:text-base", border,
+                tone === "info" ? "bg-info-subtle text-info" : tone === "warning" ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success")}>
                 <Icon aria-hidden="true" className="size-4 shrink-0" />{title} ({columnOrders.length})
               </h2>
               <div className="space-y-2.5 bg-background/50 p-2.5 md:max-h-[35rem] md:overflow-y-auto md:overscroll-contain">

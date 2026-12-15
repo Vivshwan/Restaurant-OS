@@ -44,6 +44,8 @@
   --chart-3: #9dcaff;
   --chart-4: #ffa39a;
   --chart-5: #d8b1fa;
+  --admin-active: var(--accent-text);
+  --chart-guide: #738194;
 }
 
 :root.light {
@@ -78,6 +80,7 @@
   --chart-3: #2f537c;
   --chart-4: #982f38;
   --chart-5: #663c8c;
+  --chart-guide: #777486;
 }
 
 :root {
@@ -143,6 +146,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-admin-active: var(--admin-active);
+  --color-chart-guide: var(--chart-guide);
   --font-sans: var(--font-instrument-sans, system-ui), system-ui, sans-serif;
   --font-display: var(--font-newsreader, Georgia), Georgia, serif;
   --text-display: 2.625rem;
@@ -175,6 +180,16 @@
     font-family: var(--font-instrument-sans, system-ui), system-ui, sans-serif;
   }
 
+  ::selection {
+    background: var(--accent-text);
+    color: var(--surface);
+  }
+
+  input:autofill {
+    box-shadow: 0 0 0 1000px var(--surface-raised) inset;
+    -webkit-text-fill-color: var(--foreground);
+  }
+
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -190,7 +205,7 @@
   --success-text: var(--success);
   --success-border: var(--border);
   --info-bg: var(--info-subtle);
-  --info-text: var(--accent);
+  --info-text: var(--info);
   --info-border: var(--border);
   --warning-bg: var(--warning-subtle);
   --warning-text: var(--warning);
@@ -202,57 +217,36 @@
 }
 
 :root:has(.admin-shell) {
-  color-scheme: dark;
+  scrollbar-color: var(--input) var(--surface);
 }
 
 body:has(.admin-shell) {
-  color-scheme: dark;
-  --background: #101419;
-  --foreground: #f1eee6;
-  --card: #151c24;
-  --muted: #202934;
-  --muted-foreground: #b4bdc7;
-  --border: #303b48;
-  --control-border: #738194;
-  --primary: #e3bd62;
-  --primary-foreground: #19160d;
-  --accent: #9dcaff;
-  --ring: #e3bd62;
-  --success: #80d8a2;
-  --warning: #f1c772;
-  --destructive: #ffa39a;
-  --destructive-foreground: #19160d;
-  --success-subtle: #19352a;
-  --warning-subtle: #342b1b;
-  --danger-subtle: #3c2528;
-  --info-subtle: #1c3045;
-  --scrim: #080b10d4;
-  --shadow-overlay: 0 12px 32px #080b1090;
-  accent-color: var(--primary);
+  accent-color: var(--admin-active);
 }
 
-body:has(.admin-shell) [data-button-variant="destructive"] {
-  color: var(--primary-foreground);
+:where(.admin-shell) code,
+:where(.admin-shell) pre {
+  background-color: var(--surface-raised);
+  color: var(--foreground);
 }
 
 @media print {
   body:has(.admin-shell) {
     color-scheme: light;
-    background: white;
-    color: black;
-  }
-
-  body:has([data-sales-report]) {
-    --background: white;
-    --card: white;
-    --foreground: #171b21;
-    --muted: #edf0f3;
-    --muted-foreground: #465260;
-    --primary: #795914;
-    --success: #225746;
-    --destructive: #a62b3b;
-    --warning-subtle: #fbf5e7;
-    --border: #a1aab3;
+    background: var(--paper);
+    color: var(--print-ink);
+    --background: var(--paper);
+    --card: var(--paper);
+    --foreground: var(--print-ink);
+    --muted: var(--paper);
+    --muted-foreground: var(--print-ink);
+    --accent-text: var(--print-ink);
+    --primary: var(--print-ink);
+    --success: var(--print-ink);
+    --destructive: var(--print-ink);
+    --warning-subtle: var(--paper);
+    --border: var(--print-ink);
+    --border-subtle: var(--print-ink);
   }
 
   [data-sales-report] section:not(:has(table)) {
@@ -273,6 +267,7 @@ body:has(.admin-shell) [data-button-variant="destructive"] {
 :root[data-paper-route],
 :root:has([data-receipt-page]) {
   color-scheme: light;
+  scrollbar-color: var(--print-ink) var(--paper);
 }
 
 :root[data-paper-route] body,
@@ -312,8 +307,8 @@ body:has(.admin-shell) [data-button-variant="destructive"] {
   color: var(--accent-text);
 }
 
-.light .guest-theme :is([data-button-variant="default"], [data-button-variant="primary"], [aria-current="location"]),
-.light .guest-theme [role="switch"][data-state="checked"]::before {
+.light :is(.guest-theme, .admin-shell) :is([data-button-variant="default"], [data-button-variant="primary"], [aria-current="location"]),
+:root.light [role="switch"][data-state="checked"]::before {
   box-shadow: inset 0 0 0 1px var(--input);
 }
 
@@ -323,12 +318,12 @@ body:has(.admin-shell) [data-button-variant="destructive"] {
     animation: landing-reveal 200ms ease-out both;
   }
 
-  .guest-theme .skeleton {
+  :is(.guest-theme, .admin-shell) .skeleton {
     position: relative;
     overflow: hidden;
   }
 
-  .guest-theme .skeleton::after {
+  :is(.guest-theme, .admin-shell) .skeleton::after {
     position: absolute;
     inset: 0;
     background: linear-gradient(90deg, transparent, var(--glow), transparent);

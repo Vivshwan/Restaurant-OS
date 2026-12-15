@@ -1,7 +1,7 @@
 "use client";
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { chartAxis, chartTooltip } from "@/components/admin/chart-style";
+import { chartActiveDot, chartAxis, chartBarCursor, chartColors, chartLineCursor, chartTooltip, chartTooltipText } from "@/components/admin/chart-style";
 import { Card } from "@/components/ui/card";
 import type { getFeedbackOverview } from "@/services/feedback-admin.service";
 
@@ -26,13 +26,13 @@ export function FeedbackCharts({ distribution, weeks }: Pick<Overview, "distribu
         <div className="h-60 min-w-0 overflow-hidden rounded-detail focus-within:outline-2 focus-within:outline-ring">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart accessibilityLayer data={distribution} margin={{ top: 22, right: 16, bottom: 4 }}>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+              <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 4" />
               <XAxis dataKey="rating" tickLine={false} axisLine={false} tick={chartAxis} />
               <YAxis allowDecimals={false} width={36} tickLine={false} axisLine={false} tick={chartAxis} />
-              <Tooltip contentStyle={chartTooltip} formatter={(value) => [value, "Reviews"]} labelFormatter={(rating) => `${rating} ${Number(rating) === 1 ? "star" : "stars"}`}
-                cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="count" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
-                <LabelList dataKey="count" position="top" fill="var(--foreground)" fontSize={12} />
+              <Tooltip contentStyle={chartTooltip} itemStyle={chartTooltipText} labelStyle={chartTooltipText} formatter={(value) => [value, "Reviews"]} labelFormatter={(rating) => `${rating} ${Number(rating) === 1 ? "star" : "stars"}`}
+                cursor={chartBarCursor} />
+              <Bar dataKey="count" fill={chartColors.series} radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+                <LabelList dataKey="count" position="top" fill={chartColors.label} fontSize={12} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -49,15 +49,15 @@ export function FeedbackCharts({ distribution, weeks }: Pick<Overview, "distribu
         <div className="h-60 min-w-0 overflow-hidden rounded-detail focus-within:outline-2 focus-within:outline-ring">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <AreaChart accessibilityLayer data={series} margin={{ top: 22, right: 22, bottom: 4 }}>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+              <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 4" />
               <XAxis dataKey="date" type="number" domain={["dataMin", "dataMax"]} ticks={weeks.map(({ week }) => Date.parse(week))}
                 minTickGap={24} tickFormatter={(date) => weekLabel.format(date)} tickLine={false} axisLine={false} tick={chartAxis} />
               <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} width={32} tickLine={false} axisLine={false} tick={chartAxis} />
-              <Tooltip contentStyle={chartTooltip} formatter={(value) => [`${value} / 5`, "Average rating"]}
-                labelFormatter={(date) => `Week of ${weekLabel.format(Number(date))}`} />
-              <Area type="linear" dataKey="average" baseValue={1} stroke="var(--primary)" strokeWidth={2.5}
-                fill="var(--success)" fillOpacity={0.13} dot={{ r: 3, fill: "var(--card)" }} isAnimationActive={false}>
-                {weeks.length <= 5 && <LabelList dataKey="average" position="top" fill="var(--foreground)" fontSize={12} />}
+              <Tooltip contentStyle={chartTooltip} itemStyle={chartTooltipText} labelStyle={chartTooltipText} formatter={(value) => [`${value} / 5`, "Average rating"]}
+                labelFormatter={(date) => `Week of ${weekLabel.format(Number(date))}`} cursor={chartLineCursor} />
+              <Area type="linear" dataKey="average" baseValue={1} stroke={chartColors.series} strokeWidth={2.5}
+                fill={chartColors.area} fillOpacity={0.13} dot={{ r: 3, fill: chartColors.surface }} activeDot={chartActiveDot} isAnimationActive={false}>
+                {weeks.length <= 5 && <LabelList dataKey="average" position="top" fill={chartColors.label} fontSize={12} />}
               </Area>
             </AreaChart>
           </ResponsiveContainer>

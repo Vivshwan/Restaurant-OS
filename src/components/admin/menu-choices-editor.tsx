@@ -35,7 +35,7 @@ function ChoiceEditor({ title, trigger, description, pending, submit, mutation, 
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={title}>{trigger}</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" disabled={pending} aria-label={title}>{trigger}</Button></DialogTrigger>
       <DialogContent>
         <div className="space-y-1 pr-6">
           <DialogTitle className="text-panel">{title}</DialogTitle>
@@ -245,7 +245,7 @@ export function ArchivedModifiers({ groups, ...editor }: EditorProps & { groups:
           {archivedGroups.map((group) => <TableRow key={group.id}>
             <TableCell className="wrap-break-word font-medium">{group.name}</TableCell>
             <TableCell><div className="flex flex-wrap gap-2 md:justify-end">
-              <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore group ${group.name}`}
+              <Button type="button" variant="outline" className="h-11" disabled={editor.pending} aria-label={`Restore group ${group.name}`}
                 onClick={() => void editor.submit({ action: "restoreModifierGroup", id: group.id })}>Restore</Button>
               <DeleteGroup group={group} {...editor} />
             </div></TableCell>
@@ -261,7 +261,7 @@ export function ArchivedModifiers({ groups, ...editor }: EditorProps & { groups:
               <p className="text-sm text-muted-foreground">{group.name}{group.isArchived && " · Group is archived"}</p>
             </TableCell>
             <TableCell><div className="flex flex-wrap gap-2 md:justify-end">
-              <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={`Restore option ${option.name}`}
+              <Button type="button" variant="outline" className="h-11" disabled={editor.pending} aria-label={`Restore option ${option.name}`}
                 onClick={() => void editor.submit({ action: "restoreModifierOption", groupId: group.id, id: option.id })}>Restore</Button>
               <DeleteOption group={group} option={option} {...editor} />
             </div></TableCell>
@@ -277,7 +277,7 @@ export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { i
   const activeGroups = groups.filter(({ isArchived }) => !isArchived);
   return (
     <Dialog onOpenChange={(open) => { if (open) setError(null); }}>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-9" disabled={editor.pending}
+      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11" disabled={editor.pending}
         aria-label={`Manage choices for ${item.name}`}><Settings2 aria-hidden="true" className="size-3.5" />Choices</Button></DialogTrigger>
       <DialogContent>
         <DialogTitle className="pr-6 text-panel">Choices for {item.name}</DialogTitle>
@@ -315,7 +315,7 @@ export function ItemChoicesEditor({ item, groups, ...editor }: EditorProps & { i
                   <p className="wrap-break-word text-sm font-medium">{group.name}</p>
                   {incompatible && <p className="text-xs text-muted-foreground">Contains non-veg options. Vegetarian items cannot use this group.</p>}
                 </div>
-                <Button type="button" className="h-9" variant="outline" disabled={editor.pending || incompatible}
+                <Button type="button" className="h-11" variant="outline" disabled={editor.pending || incompatible}
                   aria-label={`${attached ? "Detach" : "Attach"} ${group.name}`}
                   onClick={() => {
                     setError(null);

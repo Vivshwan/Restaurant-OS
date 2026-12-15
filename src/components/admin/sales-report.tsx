@@ -18,7 +18,7 @@ function RankedItems({ items, title }: { items: ItemSales[]; title: string }) {
     <Card className="min-w-0 p-4 sm:p-5">
       <h2 className="text-panel">{title}</h2>
       {items.length ? (
-        <ol className="mt-2 list-decimal divide-y divide-border pl-6 text-sm marker:font-semibold marker:text-primary">
+        <ol className="mt-2 list-decimal divide-y divide-border pl-6 text-sm marker:font-semibold marker:text-accent-text">
           {items.map((item) => (
             <li key={item.id} className="py-2 pl-1">
               <div className="flex items-baseline justify-between gap-3">
@@ -117,7 +117,7 @@ export async function SalesReportContent({ restaurantId, period }: { restaurantI
                       </span>
                     </div>
                     <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${category.share}%` }} />
+                      <div className="h-full rounded-full bg-chart-1" style={{ width: `${category.share}%` }} />
                     </div>
                   </li>
                 ))}

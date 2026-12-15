@@ -22,7 +22,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const periodControl = (
     <nav aria-label="Insight period" className="inline-flex gap-1 rounded-control bg-muted p-1">
       {insightPeriodSchema.options.map((type) => (
-        <Button key={type} asChild variant={type === periodType ? "default" : "outline"} className="h-9 border-0">
+        <Button key={type} asChild variant={type === periodType ? "default" : "outline"} className="h-11 border-0">
           <Link href={`/admin/insights?periodType=${type}`} aria-current={type === periodType ? "true" : undefined}>
             {type === "WEEKLY" ? "Weekly" : "Monthly"}
           </Link>

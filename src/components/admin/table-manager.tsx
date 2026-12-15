@@ -28,14 +28,14 @@ import { MAX_TABLE_NUMBER, tableMutationSchema } from "@/validations/table";
 function QrDialog({ code }: { code: TableQrCode }) {
   return (
     <Dialog>
-      <DialogTrigger asChild><Button type="button" variant="outline" className="h-9 min-w-0 px-2 text-xs text-primary" aria-label={`View QR for table ${code.number}`}><QrCode className="size-4" aria-hidden="true" /> View QR</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="outline" className="h-11 min-w-0 px-2 text-xs text-accent-text" aria-label={`View QR for table ${code.number}`}><QrCode className="size-4" aria-hidden="true" /> View QR</Button></DialogTrigger>
       <DialogContent>
         <div className="space-y-1 pr-6">
           <DialogTitle className="text-lg font-semibold">Table {code.number} QR code</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">Scan to open this table’s customer menu.</DialogDescription>
         </div>
         <Image unoptimized src={code.png} width={256} height={256} alt={`QR code for Table ${code.number}`} className="mx-auto" />
-        <p className="break-all text-center text-sm text-primary">{code.url}</p>
+        <p className="break-all text-center text-sm text-accent-text">{code.url}</p>
         <Button asChild className="justify-self-center"><a href={code.png} download={`table-${code.number}-qr.png`}>Download PNG</a></Button>
       </DialogContent>
     </Dialog>
@@ -84,7 +84,7 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
   }
 
   const actions = <>
-    {!!codes?.length && <Button asChild variant="outline" className="border-primary/60 text-primary">
+    {!!codes?.length && <Button asChild variant="outline" className="border-control-border text-accent-text">
       <Link href="/admin/tables/print"><Printer aria-hidden="true" className="size-4" /> Print all QR codes</Link>
     </Button>}
     <Dialog open={open} onOpenChange={setOpen}>
@@ -140,7 +140,7 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
                 <Card className="space-y-3 p-4">
                   <header className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
-                      <QrCode aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                      <QrCode aria-hidden="true" className="size-4 shrink-0 text-accent-text" />
                       <span className="wrap-break-word">Table {String(table.number).padStart(2, "0")}</span>
                     </h2>
                     <StatusBadge tone={isFree ? "neutral" : state === "Payment due" ? "warning" : "success"} label={status} />
@@ -152,7 +152,7 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
                   <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 [&_button]:min-w-0 [&_button]:px-2 [&_button]:text-xs">
                     {code && <>
                       <QrDialog code={code} />
-                      <Button asChild variant="outline" className="h-9 min-w-0 px-2 text-xs">
+                      <Button asChild variant="outline" className="h-11 min-w-0 px-2 text-xs">
                         <a href={code.png} download={`table-${table.number}-qr.png`} aria-label={`Download QR for table ${table.number}`}>
                           <Download className="size-3.5 shrink-0" aria-hidden="true" /> Download
                         </a>
@@ -167,7 +167,7 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
                       }} />
                   </div>
                   {table.orders.length > 0 && (
-                    <div className="grid gap-2 border-t border-border pt-3 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal [&_button]:px-2 [&_button]:py-2 [&_button]:text-xs">
+                    <div className="grid gap-2 border-t border-border pt-3 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal [&_button]:px-2 [&_button]:py-2 [&_button]:text-xs">
                       {table.orders.map((order) => (
                         <CounterPayment key={`${order.id}:${order.total}`} order={order} refresh={refresh}
                           tableNumber={table.number} showOrderId={table.orders.length > 1} />

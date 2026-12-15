@@ -1,6 +1,6 @@
 # Restaurant-OS design system
 
-## Public, auth, and guest themes
+## App themes
 
 Tailwind 4 uses a class-based dark variant. The first visit defaults to Dark. Light, Dark, and System preferences persist under `restaurant-os-theme`. System follows live operating system changes. An inline head script sets the theme class and browser chrome color before the first paint. Both palettes retain the navy and gold identity. Light uses warm ivory, white, soft cream, and bronze for readable accent text. Gold fills carry navy-black text.
 
@@ -48,6 +48,8 @@ Use `border` or `input` for control boundaries and `border-subtle` for decorativ
 | `chart-3` | `#2F537C` | `#9DCAFF` |
 | `chart-4` | `#982F38` | `#FFA39A` |
 | `chart-5` | `#663C8C` | `#D8B1FA` |
+| `admin-active` | `#704B16` | `#E3BD62` |
+| `chart-guide` | `#777486` | `#738194` |
 
 ### Checked contrast
 
@@ -112,18 +114,37 @@ Use restaurant, table, and dish data from the database. Offers and ratings requi
 
 ## The Corner Table admin
 
-The admin shell uses navy-charcoal surfaces with a gold outline on the current section. The page background is `#101419`, panels use `#151C24`, raised controls use `#202934`, hairlines use `#303B48`, and control edges use `#738194`. Use Newsreader for the wordmark and page titles and Instrument Sans for controls, dense rows and chart labels. Use a minimum of 12 px text and tabular numerals for counts and amounts. The sidebar expands at 1280 px, uses an icon rail from 768 px, and opens in a keyboard-accessible drawer below 768 px. Keep sticky table headers and horizontal overflow inside the table container.
+The admin shell uses the global palette and theme preference. The current section uses `admin-active` for its outline and label on `warning-subtle`. Use Newsreader for the wordmark and page titles and Instrument Sans for controls, dense rows, and chart labels. Use at least 12 px text and tabular numerals for counts and amounts. The sidebar expands at 1280 px, uses an icon rail from 768 px, and opens in a keyboard-accessible drawer below 768 px. Keep sticky headers and horizontal overflow inside the data table container.
 
-| Status | Text | Surface | Contrast |
-| --- | --- | --- | --- |
-| Active or successful | `#80D8A2` | `#19352A` | 7.74:1 |
-| Warning | `#F1C772` | `#342B1B` | 8.73:1 |
-| Critical | `#FFA39A` | `#3C2528` | 7.37:1 |
-| Information | `#9DCAFF` | `#1C3045` | 7.91:1 |
+| Role | Token pair | Light | Dark |
+| --- | --- | ---: | ---: |
+| Active navigation | `admin-active` / `warning-subtle` | 6.50 | 7.78 |
+| Placed | `info` / `info-subtle` | 6.83 | 7.91 |
+| Preparing or unpaid | `warning` / `warning-subtle` | 6.50 | 7.78 |
+| Served, paid, or active | `success` / `success-subtle` | 6.83 | 7.74 |
+| Out of stock or critical | `danger` / `danger-subtle` | 6.24 | 7.37 |
+| Free or neutral | `muted-foreground` / `surface-raised` | 6.27 | 7.73 |
+| Primary chart mark on page | `chart-1` / `background` | 7.19 | 10.32 |
+| Primary chart mark on chart surface | `chart-1` / `surface` | 7.76 | 9.58 |
+| Chart cursor on chart surface | `chart-guide` / `surface` | 4.54 | 4.33 |
 
-Pair status text with line icons. Off-white on the panel measures 14.80:1, blue-grey secondary text on raised controls measures 7.73:1, and gold on the panel measures 9.58:1. Dark ink on primary gold measures 10.09:1. The control edge measures 3.71:1 against the raised surface. Use an offset gold focus outline. Charts use gold marks and a green area fill. Keep chart animation off so the chart can be read as soon as it renders.
+Pair status labels with icons. Use the same status colors for order board accents and their matching chip backgrounds. Chart marks use `chart-1` and area fills use `chart-2` at low opacity. Decorative gridlines use `border-subtle`. Use `chart-guide` for the interactive cursor and the foreground tokens for labels and tooltips. Pass colors into Recharts as CSS variables and keep series animation disabled. Theme switching can then repaint the SVG in place.
 
 The Dashboard uses IST business-day boundaries. Count orders by placement time and revenue by when payments were recorded as paid. Average ticket uses distinct paid orders. Compare to yesterday only when the prior value provides a baseline. The shell reports the time of the last successful active-order poll, while the Dashboard refreshes its server summary every 15 seconds while visible. QR cards and receipts use black text on white when printed.
+
+### Adding colors
+
+Use a semantic token in Tailwind classes, CSS, inline styles, and SVG props. Add a new token in `src/app/globals.css` only when an existing role cannot represent the new one. Define its light and dark values together, expose it through `@theme inline` where needed, record it in the palette above, and add the actual foreground and background pair to `scripts/check-contrast.ts`. Component code always uses tokens. Hex literals belong in the palette or in the explicit allowlist for browser chrome, Razorpay, and the PDF renderer. Brand and QR artwork keep their supplied colors.
+
+Run `npm run check:colors` to check route files, components, config, and public SVG or stylesheet sources for literal colors and raw Tailwind palette classes. The build runs the same check. Run `npm run check:contrast` for the full contrast table.
+
+### Review a new screen
+
+1. Check Light and Dark at 390 px and 1344 px. Include loading, empty, error, disabled, and active states.
+2. Check text, borders, icons, chart marks, and focus rings against their rendered surfaces. Pair status colors with a label or recognizable icon.
+3. Tab through controls and modal dialogs. Check 44 px click and tap targets, at least 12 px text, and reduced motion.
+4. Check native controls, autofill, toasts, tooltips, and print output. Switch themes with a tooltip or panel open and confirm it keeps its position and state.
+5. Reload and navigate with the saved theme. Check the same preference in another tab and use System with both OS appearances.
 
 ## Shared layout guidelines
 

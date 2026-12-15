@@ -34,7 +34,7 @@ const ledgerColumns: TableColumn<Movement>[] = [
   { label: "Value", render: (row) => amount(row.value) },
   { label: "Reason", render: (row) => row.reason ?? "—" },
   { label: "Order", render: (row) => row.orderId ?
-    <Link className="inline-flex min-h-9 items-center text-primary underline underline-offset-2" href={`/admin/orders/history?order=${encodeURIComponent(row.orderId)}`}>
+    <Link className="inline-flex min-h-11 items-center text-accent-text underline underline-offset-2" href={`/admin/orders/history?order=${encodeURIComponent(row.orderId)}`}>
       #{row.orderId.slice(-6).toUpperCase()}<span className="sr-only"> order details</span>
     </Link> : "—" },
   { label: "User", render: (row) => row.actor ?? "—" },

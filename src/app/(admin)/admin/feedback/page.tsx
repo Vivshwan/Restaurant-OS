@@ -62,7 +62,7 @@ export default async function FeedbackPage({ searchParams }: {
   return (
     <>
       <Card className="p-4" aria-label="Feedback filters">
-        <Form action={feedbackPath} className="flex flex-wrap items-end gap-3 [&_input[type=date]]:h-10 [&_input[type=date]]:text-sm"
+        <Form action={feedbackPath} className="flex flex-wrap items-end gap-3 [&_input[type=date]]:h-11 [&_input[type=date]]:text-sm"
           key={`${filters.tab}:${filters.rating}:${filters.commentsOnly}:${period.from}:${period.to}`}>
           {filters.tab === "attention" && <input type="hidden" name="tab" value="attention" />}
           <div className="grid gap-2">
@@ -76,18 +76,18 @@ export default async function FeedbackPage({ searchParams }: {
           <div className="grid gap-2">
             <Label htmlFor="feedback-rating">Rating</Label>
             <select id="feedback-rating" name="rating" defaultValue={filters.rating ?? ""}
-              className="h-10 min-w-28 rounded-control border border-control-border bg-card px-3 text-sm">
+              className="h-11 min-w-28 rounded-control border border-control-border bg-card px-3 text-sm">
               <option value="">All ratings</option>
               {(filters.tab === "attention" ? [1, 2] : [1, 2, 3, 4, 5]).map((rating) => (
                 <option key={rating} value={rating}>{rating} {rating === 1 ? "star" : "stars"}</option>
               ))}
             </select>
           </div>
-          <label className="flex h-10 items-center gap-2 text-sm font-medium">
-            <input type="checkbox" name="comments" value="1" defaultChecked={filters.commentsOnly} className="size-4 accent-primary" />
+          <label className="flex h-11 items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="comments" value="1" defaultChecked={filters.commentsOnly} className="size-4 accent-admin-active" />
             With comments only
           </label>
-          <Button type="submit" variant="outline" className="h-10">Apply filters</Button>
+          <Button type="submit" variant="outline" className="h-11">Apply filters</Button>
           {exportRows && <AdminFeatureSlots slots={{ feedbackCsv: (
             <Button asChild className="ml-auto">
               <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(exportRows)}`}
@@ -121,7 +121,7 @@ export default async function FeedbackPage({ searchParams }: {
               <h2 className="text-panel" id="feedback-reviews">Recent comments and actionable feedback</h2>
               <nav aria-label="Review views" className="inline-flex flex-wrap gap-1 rounded-control bg-muted p-1">
                 {(["all", "attention"] as const).map((tab) => (
-                  <Button key={tab} asChild variant={tab === filters.tab ? "default" : "outline"} className="h-9 border-0">
+                  <Button key={tab} asChild variant={tab === filters.tab ? "default" : "outline"} className="h-11 border-0">
                     <Link href={href(tab)} aria-current={tab === filters.tab ? "true" : undefined}>
                       {tab === "all" ? "All reviews" : "Needs attention"}
                     </Link>
@@ -184,7 +184,7 @@ function RatingStars({ rating, showNumber = true }: { rating: number; showNumber
       <span aria-hidden="true" className="flex gap-0.5">
         {Array.from({ length: 5 }, (_, index) => (
           <Star key={index} className={cn("size-3.5",
-            index < Math.round(rating) ? "fill-primary text-primary" : "text-muted-foreground")} />
+            index < Math.round(rating) ? "fill-accent-text text-accent-text" : "text-muted-foreground")} />
         ))}
       </span>
       {showNumber && <span className="whitespace-nowrap tabular-nums">{score.format(rating)} / 5</span>}

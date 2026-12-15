@@ -112,7 +112,7 @@ export function PurchasesTab({ items, initialIngredient, refresh, revision }: {
               <Button variant="outline" disabled={lines.length === 1} type="button" className="md:mt-6" aria-label={`Remove purchase item ${index + 1}`}
                 onClick={() => setLines((previous) => previous.filter(({ key }) => key !== line.key))}><Trash2 className="size-4" aria-hidden="true" />Remove</Button>
               {item && next !== null && <p className="text-sm text-muted-foreground md:col-span-4">
-                Average cost {showCost(item.unitCost, item.unit)} → <span className="font-semibold text-primary">{showCost(next, item.unit)}</span>
+                Average cost {showCost(item.unitCost, item.unit)} → <span className="font-semibold text-accent-text">{showCost(next, item.unit)}</span>
               </p>}
             </fieldset>;
           })}

@@ -10,8 +10,8 @@
   align-content: start;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: white;
-  color: black;
+  background: var(--paper);
+  color: var(--print-ink);
   padding: 12px;
   text-align: center;
   overflow-wrap: anywhere;
@@ -30,7 +30,7 @@
 @media print {
   .sheet {
     page: table-qr-codes;
-    color: black;
+    color: var(--print-ink);
   }
 
   .grid {
@@ -40,7 +40,7 @@
 
   .code {
     break-inside: avoid;
-    border: 0.25mm solid #888;
+    border: 0.25mm solid var(--print-ink);
     border-radius: 0;
     padding: 3mm;
   }

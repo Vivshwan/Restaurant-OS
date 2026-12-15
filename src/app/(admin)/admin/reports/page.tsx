@@ -35,14 +35,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <div className="flex flex-wrap items-end gap-4">
           <nav aria-label="Report period" className="inline-flex gap-1 rounded-control bg-muted p-1">
             {(["weekly", "monthly"] as const).map((mode) => (
-              <Button key={mode} asChild variant={period.period === mode ? "default" : "outline"} className="h-9 border-0">
+              <Button key={mode} asChild variant={period.period === mode ? "default" : "outline"} className="h-11 border-0">
                 <Link href={`${reportsPath}?period=${mode}`} aria-current={period.period === mode ? "true" : undefined}>
                   {mode === "weekly" ? "Weekly" : "Monthly"}
                 </Link>
               </Button>
             ))}
           </nav>
-          <Form key={key} action={reportsPath} className="flex w-full min-w-0 flex-wrap items-end gap-3 lg:w-auto lg:flex-1 [&_input]:h-10 [&_input]:text-sm">
+          <Form key={key} action={reportsPath} className="flex w-full min-w-0 flex-wrap items-end gap-3 lg:w-auto lg:flex-1 [&_input]:h-11 [&_input]:text-sm">
             <input type="hidden" name="period" value={period.period} />
             <div className="grid gap-2">
               <Label htmlFor="sales-from">From</Label>
@@ -52,10 +52,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <Label htmlFor="sales-to">To</Label>
               <Input type="date" id="sales-to" name="to" required defaultValue={period.to} />
             </div>
-            <Button type="submit" variant="outline" className="h-10">Apply dates</Button>
+            <Button type="submit" variant="outline" className="h-11">Apply dates</Button>
             {parsed.success && (
               <div className="ml-auto flex flex-wrap gap-2">
-                <Button asChild className="h-10">
+                <Button asChild className="h-11">
                   <a href={`/api/admin/reports/export?${exportQuery}`} download>
                     <Download className="size-4" aria-hidden="true" /> Export CSV
                   </a>

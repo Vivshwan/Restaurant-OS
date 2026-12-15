@@ -39,7 +39,7 @@ export function ReorderTab({ items, report }: { items: AdminInventoryItem[]; rep
           { label: "Reorder level", render: (row) => showQuantity(lookup.get(row.id)?.lowStockThreshold ?? null, row.unit) },
           { label: "Status", render: (row) => lookup.get(row.id)?.status === "OUT" ?
             <StatusBadge label="Out" tone="danger" /> : <StatusBadge label="Low" tone="warning" /> },
-          { label: "Suggested quantity", render: (row) => <strong className="text-primary">{showQuantity(row.suggestedQuantity, row.unit)}</strong> },
+          { label: "Suggested quantity", render: (row) => <strong className="text-accent-text">{showQuantity(row.suggestedQuantity, row.unit)}</strong> },
         ]} />
     </section>) : <Card className="p-4"><EmptyState title="Nothing to reorder" description="Active ingredients appear here when stock reaches their reorder level." /></Card>}
   </div>;

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { chartAxis, chartTooltip } from "@/components/admin/chart-style";
+import { chartActiveDot, chartAxis, chartBarCursor, chartColors, chartLineCursor, chartTooltip, chartTooltipText } from "@/components/admin/chart-style";
 import { Card } from "@/components/ui/card";
 import { formatINR } from "@/lib/utils";
 import type { SalesReport } from "@/services/report.service";
@@ -41,19 +41,19 @@ export function SalesCharts({ dailyRevenue, hourlyOrders }: Pick<SalesReport, "d
             <AreaChart accessibilityLayer data={dailyRevenue} margin={{ top: 22, right: 20, bottom: 4 }}>
               <defs>
                 <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="var(--success)" stopOpacity={0.24} />
-                  <stop offset="100%" stopColor="var(--success)" stopOpacity={0.04} />
+                  <stop offset="0%" stopColor={chartColors.area} stopOpacity={0.24} />
+                  <stop offset="100%" stopColor={chartColors.area} stopOpacity={0.04} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+              <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 4" />
               <XAxis dataKey="date" type="number" domain={domain} ticks={ticks} tickFormatter={(date) => dateLabel.format(date)}
                 tickLine={false} axisLine={false} tickMargin={10} minTickGap={16} tick={chartAxis} />
               <YAxis width={56} tickFormatter={(value) => compactCurrency.format(value)} tickLine={false} axisLine={false} tick={chartAxis} />
-              <Tooltip contentStyle={chartTooltip} formatter={(value) => [formatINR(Number(value)), "Revenue"]}
-                labelFormatter={(label) => dateLabel.format(Number(label))} />
-              <Area type="monotone" dataKey="revenue" stroke="var(--primary)" strokeWidth={2.5} dot={!days}
-                fill={`url(#${fillId})`} activeDot={{ r: 5 }} isAnimationActive={false}>
-                {dailyRevenue.length <= 5 && <LabelList dataKey="revenue" position="top" fill="var(--foreground)" fontSize={12}
+              <Tooltip contentStyle={chartTooltip} itemStyle={chartTooltipText} labelStyle={chartTooltipText} formatter={(value) => [formatINR(Number(value)), "Revenue"]}
+                labelFormatter={(label) => dateLabel.format(Number(label))} cursor={chartLineCursor} />
+              <Area type="monotone" dataKey="revenue" stroke={chartColors.series} strokeWidth={2.5} dot={!days}
+                fill={`url(#${fillId})`} activeDot={chartActiveDot} isAnimationActive={false}>
+                {dailyRevenue.length <= 5 && <LabelList dataKey="revenue" position="top" fill={chartColors.label} fontSize={12}
                   formatter={(value) => compactCurrency.format(Number(value))} className="hidden lg:block" />}
               </Area>
             </AreaChart>
@@ -69,15 +69,15 @@ export function SalesCharts({ dailyRevenue, hourlyOrders }: Pick<SalesReport, "d
         <div className="h-64 w-full min-w-0 overflow-hidden rounded-detail focus-within:outline-2 focus-within:outline-ring">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart accessibilityLayer data={hourlyOrders} margin={{ top: 22, right: 16, bottom: 4 }}>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+              <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 4" />
               <XAxis dataKey="hour" ticks={hourlyTicks} tickFormatter={hourLabel}
                 tickLine={false} axisLine={false} tickMargin={10} tick={chartAxis} />
               <YAxis width={36} allowDecimals={false} tickLine={false} axisLine={false} tick={chartAxis} />
-              <Tooltip contentStyle={chartTooltip} formatter={(value) => [value, "Orders"]} labelFormatter={(label) => `${hourLabel(Number(label))} IST`}
-                cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="orders" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+              <Tooltip contentStyle={chartTooltip} itemStyle={chartTooltipText} labelStyle={chartTooltipText} formatter={(value) => [value, "Orders"]} labelFormatter={(label) => `${hourLabel(Number(label))} IST`}
+                cursor={chartBarCursor} />
+              <Bar dataKey="orders" fill={chartColors.series} radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false}>
                 <LabelList valueAccessor={(entry) => entry.payload?.hour === peakHour.hour ? peakHour.orders : null}
-                  position="top" fill="var(--foreground)" fontSize={12} />
+                  position="top" fill={chartColors.label} fontSize={12} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

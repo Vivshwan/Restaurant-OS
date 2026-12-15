@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { chartAxis, chartTooltip } from "@/components/admin/chart-style";
+import { chartActiveDot, chartAxis, chartColors, chartLineCursor, chartTooltip, chartTooltipText } from "@/components/admin/chart-style";
 import { formatINR } from "@/lib/utils";
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -25,18 +25,18 @@ export function DashboardSalesChart({ data }: { data: { hour: number; revenue: n
         <AreaChart accessibilityLayer data={data} margin={{ top: 12, right: 14, bottom: 4 }}>
           <defs>
             <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--success)" stopOpacity={0.22} />
-              <stop offset="100%" stopColor="var(--success)" stopOpacity={0.03} />
+              <stop offset="0%" stopColor={chartColors.area} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={chartColors.area} stopOpacity={0.03} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+          <CartesianGrid vertical={false} stroke={chartColors.grid} strokeDasharray="3 4" />
           <XAxis dataKey="hour" type="number" domain={[0, maxHour]} ticks={ticks} tickFormatter={hourLabel}
             tickLine={false} axisLine={false} tick={chartAxis} tickMargin={8} />
           <YAxis width={55} tickFormatter={(value) => currency.format(value)} tickLine={false} axisLine={false} tick={chartAxis} />
-          <Tooltip contentStyle={chartTooltip} formatter={(value) => [formatINR(Number(value)), "Paid revenue"]}
-            labelFormatter={(label) => `${hourLabel(Number(label))} IST`} />
-          <Area dataKey="revenue" type="linear" stroke="var(--primary)" strokeWidth={2.5}
-            fill={`url(#${gradient})`} dot={data.length === 1} activeDot={{ r: 4 }} isAnimationActive={false} />
+          <Tooltip contentStyle={chartTooltip} itemStyle={chartTooltipText} labelStyle={chartTooltipText} formatter={(value) => [formatINR(Number(value)), "Paid revenue"]}
+            labelFormatter={(label) => `${hourLabel(Number(label))} IST`} cursor={chartLineCursor} />
+          <Area dataKey="revenue" type="linear" stroke={chartColors.series} strokeWidth={2.5}
+            fill={`url(#${gradient})`} dot={data.length === 1} activeDot={chartActiveDot} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

@@ -81,7 +81,7 @@ export function InsightsPanel({ periodType, cached, restaurantName, rangeLabel, 
         {failure && <ErrorState title="Couldn’t generate insights" description={failure} />}
         {insight ? (
           <>
-            <Card className="space-y-4 border-primary/45 bg-[linear-gradient(135deg,var(--warning-subtle),var(--card)_75%)] p-4 sm:p-5">
+            <Card className="space-y-4 border-accent-text bg-[linear-gradient(135deg,var(--warning-subtle),var(--card)_75%)] p-4 sm:p-5">
               <div className="space-y-2">
                 <Badge tone="warning" className="max-w-full wrap-break-word">
                   <Sparkles className="size-3.5 shrink-0" aria-hidden="true" /> {insight.model}
@@ -103,7 +103,7 @@ export function InsightsPanel({ periodType, cached, restaurantName, rangeLabel, 
             </Card>
             <Card className="space-y-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-panel"><Lightbulb aria-hidden="true" className="size-4 text-primary" />Top action priorities</h2>
+                <h2 className="flex items-center gap-2 text-panel"><Lightbulb aria-hidden="true" className="size-4 text-accent-text" />Top action priorities</h2>
                 <div className="flex flex-wrap gap-2 empty:hidden">
                   <AdminFeatureSlots slots={{
                     applyRecommendation: <Button type="button" variant="outline" disabled>Apply recommendation</Button>,
@@ -111,7 +111,7 @@ export function InsightsPanel({ periodType, cached, restaurantName, rangeLabel, 
                   }} />
                 </div>
               </div>
-              <ol className="max-w-copy list-decimal space-y-2 pl-5 text-sm marker:font-semibold marker:text-primary">
+              <ol className="max-w-copy list-decimal space-y-2 pl-5 text-sm marker:font-semibold marker:text-accent-text">
                 {insight.insights.priorities.map((priority, index) => <li key={index}>{priority}</li>)}
               </ol>
             </Card>
@@ -142,7 +142,7 @@ export function InsightsPanel({ periodType, cached, restaurantName, rangeLabel, 
                         </dl>
                       </div>
                       {!!explanation?.suggestions.length && <div className="space-y-2 border-t border-border pt-3 text-sm">
-                        <h3 className="font-semibold text-primary">AI solution</h3>
+                        <h3 className="font-semibold text-accent-text">AI solution</h3>
                         <ul className="max-w-copy list-disc space-y-1 pl-5 text-muted-foreground">
                           {explanation.suggestions.map((suggestion, suggestionIndex) => <li key={suggestionIndex}>{suggestion}</li>)}
                         </ul>

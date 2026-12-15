@@ -53,10 +53,20 @@ const textPairs = [
   ["veg", "success-subtle"],
   ["non-veg", "danger-subtle"],
   ["print-ink", "paper"],
+  ["surface", "accent-text"],
+  ["admin-active", "warning-subtle"],
+  ...["info-subtle", "warning-subtle", "success-subtle", "danger-subtle"]
+    .flatMap((background) => [["foreground", background], ["muted-foreground", background]]),
+  ...["info", "warning", "success"].flatMap((foreground) => surfaces.map((background) => [foreground, background])),
 ];
 const uiPairs = [
   ...["ring", "border", "input"].flatMap((foreground) => surfaces.map((background) => [foreground, background])),
   ...[1, 2, 3, 4, 5].map((index) => [`chart-${index}`, "surface"]),
+  ...[1, 2, 3, 4, 5].map((index) => [`chart-${index}`, "background"]),
+  ...surfaces.map((background) => ["chart-guide", background]),
+  ["admin-active", "surface"],
+  ["chart-1", "warning-subtle"],
+  ["chart-1", "surface-raised"],
 ];
 
 for (const [theme, tokens] of Object.entries(palettes)) {

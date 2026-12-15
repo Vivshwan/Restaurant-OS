@@ -19,7 +19,12 @@ export function subscribeToTheme(change: () => void) {
 const serverSnapshot = () => undefined;
 const themeSnapshot = () => document.documentElement.dataset.theme as ThemeChoice | undefined;
 
-export function ThemeToggle() {
+export function isThemeMenuOpen(target: EventTarget | null) {
+  return target instanceof Element &&
+    Boolean(target.closest("[data-theme-toggle]")?.querySelector('[aria-expanded="true"]'));
+}
+
+export function ThemeToggle({ menuPosition = "below" }: { menuPosition?: "above" | "below" }) {
   const theme = useSyncExternalStore(subscribeToTheme, themeSnapshot, serverSnapshot);
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -61,7 +66,7 @@ export function ThemeToggle() {
       </Button>
       {open && (
         <div id={id} role="radiogroup" aria-label="Theme"
-          className="absolute top-full right-0 z-30 mt-1 grid w-36 gap-1 rounded-surface border border-control-border bg-surface p-1 text-foreground shadow-overlay">
+          className={`absolute right-0 z-30 grid w-36 gap-1 rounded-surface border border-control-border bg-surface p-1 text-foreground shadow-overlay ${menuPosition === "above" ? "bottom-full mb-1" : "top-full mt-1"}`}>
           {themeChoices.map((choice) => {
             const { label, icon: ChoiceIcon } = options[choice];
             return (

@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "npm run check:colors && prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
     "check:contrast": "tsx scripts/check-contrast.ts",
+    "check:colors": "node scripts/check-colors.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "postinstall": "prisma generate",

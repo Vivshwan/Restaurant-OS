@@ -23,7 +23,7 @@ export const paths = {
 
 export const categories = ["Produce", "Dairy", "Meat & seafood", "Bakery & dry goods", "Prepared items", "Frozen",
   "Sauces & condiments", "Oils", "Beverages", "Uncategorized"];
-export const control = "min-h-11 w-full min-w-0 rounded-control border border-control-border bg-muted px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70";
+export const control = "min-h-11 w-full min-w-0 rounded-control border border-control-border bg-muted px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-70";
 export const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 export const number = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 });
 const unitMoney = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 6 });
@@ -111,7 +111,7 @@ export function IngredientPicker({ items, value, onChange, label = "Ingredient",
       className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-control border border-control-border bg-card p-1 shadow-overlay">
       {matches.map((item, optionIndex) => <li key={item.id} id={`${id}-choice-${optionIndex}`} role="option"
         aria-selected={index === optionIndex} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(item)}
-        className={cn("cursor-pointer rounded-control px-3 py-2.5 text-sm hover:bg-muted", index === optionIndex && "bg-muted text-primary")}>
+        className={cn("cursor-pointer rounded-control px-3 py-2.5 text-sm hover:bg-muted", index === optionIndex && "bg-muted text-accent-text")}>
         {item.name}<span className="ml-2 text-xs text-muted-foreground">({item.unit})</span>
       </li>)}
       {!matches.length && <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">No matching ingredients.</li>}

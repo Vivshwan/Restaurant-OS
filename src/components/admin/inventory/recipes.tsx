@@ -269,7 +269,7 @@ export function RecipesTab({ mappings, report, items, dishId, navigate, refresh 
               {category.dishes.map((dish) => <li key={dish.id}>
                 <button type="button" aria-current={dish.id === selected?.id ? "true" : undefined}
                   className={cn("grid min-h-11 w-full gap-1.5 rounded-control border border-transparent px-2 py-2 text-left text-sm hover:bg-muted",
-                    dish.id === selected?.id && "border-primary bg-warning-subtle")}
+                    dish.id === selected?.id && "border-accent-text bg-warning-subtle")}
                   onClick={() => navigate("recipes", { dish: dish.id })}>
                   <span className="font-semibold">{dish.name}</span>
                   <span className="flex flex-wrap gap-1">

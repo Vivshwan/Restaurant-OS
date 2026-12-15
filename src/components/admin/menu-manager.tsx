@@ -148,12 +148,12 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                         <TableCell className="xl:min-w-44">
                           <div className="flex flex-wrap items-center gap-2">
                             <Switch aria-label={item.name + " availability"} checked={item.isAvailable} disabled={editor.pending}
-                              className="h-9 before:inset-y-1.5 data-[state=checked]:before:bg-success"
+                              className="data-[state=checked]:before:bg-success data-[state=checked]:[&>span]:bg-card"
                               onCheckedChange={(isAvailable) => void editor.submit({ action: "setAvailability", id: item.id, isAvailable })} />
                             <StatusBadge label={item.isAvailable ? "Switched on" : "Switched off (manual)"}
                               tone={item.isAvailable ? "success" : "neutral"} />
                             {(item.stockUnavailable || !item.isRecipeTracked) &&
-                              <Link className="inline-flex min-h-9 items-center rounded-control focus-visible:outline-primary"
+                              <Link className="inline-flex min-h-11 items-center rounded-control focus-visible:outline-ring"
                                 href={`/admin/inventory#recipes?dish=${encodeURIComponent(item.id)}`}
                                 aria-label={`${item.stockUnavailable ? "Out of stock (auto)" : "No recipe"} · Open recipe for ${item.name}`}>
                                 <StatusBadge label={item.stockUnavailable ? "Out of stock (auto)" : "No recipe"}
@@ -216,7 +216,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                 {category.hasOrderHistory && <HistoryNote />}
               </TableCell>
               <TableCell><div className={actionsClass}>
-                <Button type="button" variant="outline" className="h-9" disabled={editor.pending} aria-label={"Restore category " + category.name}
+                <Button type="button" variant="outline" className="h-11" disabled={editor.pending} aria-label={"Restore category " + category.name}
                   onClick={() => void editor.submit({ action: "restoreCategory", id: category.id })}><RotateCcw aria-hidden="true" className="size-3.5" />Restore</Button>
                 <CategoryDelete category={category} {...editor} />
               </div></TableCell>
@@ -238,7 +238,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                 </div>
               </TableCell>
               <TableCell><div className={actionsClass}>
-                <Button type="button" variant="outline" className="h-9" disabled={editor.pending || item.parentArchived} aria-label={"Restore item " + item.name}
+                <Button type="button" variant="outline" className="h-11" disabled={editor.pending || item.parentArchived} aria-label={"Restore item " + item.name}
                   onClick={() => void editor.submit({ action: "restoreItem", id: item.id })}><RotateCcw aria-hidden="true" className="size-3.5" />Restore</Button>
                 <ItemDelete item={item} groups={groups} {...editor} />
               </div></TableCell>

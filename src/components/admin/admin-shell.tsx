@@ -9,6 +9,7 @@ import { AdminFeatureSlots, type AdminFeatureContent } from "@/components/admin/
 import { LiveIndicator } from "@/components/admin/live-indicator";
 import { AdminNavigation } from "@/components/admin/navigation";
 import { PageHeader } from "@/components/shared/page-header";
+import { ThemeToggle, isThemeMenuOpen } from "@/components/shared/theme-toggle";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -54,12 +55,12 @@ function AdminWordmark({ name, logo, labelClass }: { name: string; logo?: string
   return (
     <Link href="/admin/dashboard" aria-label="Restaurant-OS dashboard" className="flex min-h-13 items-center gap-2.5 rounded-control px-2">
       {logo ? <Image src={logo} width={32} height={32} alt="" unoptimized className="size-8 shrink-0 object-contain" /> : (
-        <span className="grid size-8 shrink-0 place-items-center rounded-detail border border-primary/70 bg-warning-subtle text-primary">
+        <span className="grid size-8 shrink-0 place-items-center rounded-detail border border-control-border bg-warning-subtle text-accent-text">
           <Utensils aria-hidden="true" className="size-4" />
         </span>
       )}
       <span className={cn("min-w-0", labelClass)}>
-        <span className="block whitespace-nowrap font-display text-[1.25rem] leading-tight font-semibold text-primary">Restaurant-OS</span>
+        <span className="block whitespace-nowrap font-display text-[1.25rem] leading-tight font-semibold text-accent-text">Restaurant-OS</span>
         <span className="block truncate text-xs tracking-wide text-muted-foreground uppercase" title={name}>{name}</span>
       </span>
     </Link>
@@ -96,18 +97,18 @@ export function AdminShell({ userName, restaurantName, logo, logout, children, f
   const profile = (
     <>
       <p className="wrap-break-word px-1 text-sm font-semibold">{userName || "Admin"}</p>
-      <div className="[&_button]:h-9 [&_button]:w-full [&_button]:justify-start [&_button]:px-2.5">{logout}</div>
+      <div className="[&_button]:min-h-11 [&_button]:w-full [&_button]:justify-start [&_button]:px-2.5">{logout}</div>
     </>
   );
 
   return (
     <AdminSyncContext.Provider value={lastSyncedAt}>
-      <div className={cn("admin-shell grid min-h-dvh bg-background font-sans text-foreground print:block print:min-h-0 print:bg-white print:text-black",
+      <div className={cn("admin-shell grid min-h-dvh bg-background font-sans text-foreground print:block print:min-h-0 print:bg-paper print:text-print-ink",
         railExpanded === null ? "md:grid-cols-[4rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)]"
           : railExpanded ? "md:grid-cols-[13.5rem_minmax(0,1fr)]" : "md:grid-cols-[4rem_minmax(0,1fr)]",
       )}>
         <SkipLink />
-        <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-card md:flex print:hidden">
+        <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border-subtle bg-card md:flex print:hidden">
           <div className="border-b border-border px-2 py-2">
             <AdminWordmark name={restaurantName} logo={logo} labelClass={labelClass} />
           </div>
@@ -117,7 +118,7 @@ export function AdminShell({ userName, restaurantName, logo, logout, children, f
           <div className={cn("gap-2 border-t border-border p-3", footerClass)}>{profile}</div>
           <div className={cn("border-t border-border p-2", railExpanded === null ? "xl:hidden" : railExpanded && "hidden")}>
             <details className="relative">
-              <summary aria-label="Sidebar account menu" className="grid min-h-10 cursor-pointer list-none place-items-center rounded-control text-xs font-bold text-primary hover:bg-muted [&::-webkit-details-marker]:hidden">
+              <summary aria-label="Sidebar account menu" className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-control text-xs font-bold text-accent-text hover:bg-muted [&::-webkit-details-marker]:hidden">
                 <span className="grid size-8 place-items-center rounded-full bg-warning-subtle" aria-hidden="true">{initials}</span>
               </summary>
               <div className="absolute bottom-0 left-full z-20 ml-2 grid w-44 gap-2 rounded-surface border border-border bg-card p-3 shadow-overlay">{profile}</div>
@@ -125,25 +126,29 @@ export function AdminShell({ userName, restaurantName, logo, logout, children, f
           </div>
         </aside>
         <div className="min-w-0">
-          <header className="flex min-h-16 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:px-5 lg:px-7 print:hidden">
+          <header className="flex min-h-16 items-center justify-between gap-2 border-b border-border-subtle bg-card px-3 py-2 sm:px-5 lg:px-7 print:hidden">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
                 <SheetTrigger asChild>
-                  <Button type="button" variant="quiet" className="size-10 min-w-10 px-0 md:hidden" aria-label="Open admin navigation">
+                  <Button type="button" variant="quiet" className="size-11 px-0 md:hidden" aria-label="Open admin navigation">
                     <Menu aria-hidden="true" className="size-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[min(85vw,18rem)]">
+                <SheetContent side="left" className="w-[min(85vw,18rem)]"
+                  onEscapeKeyDown={(event) => { if (isThemeMenuOpen(event.target)) event.preventDefault(); }}>
                   <SheetHeader>
                     <SheetTitle className="sr-only">Admin navigation</SheetTitle>
                     <SheetDescription className="sr-only">Choose an admin section.</SheetDescription>
                     <AdminWordmark name={restaurantName} logo={logo} />
                   </SheetHeader>
                   <div className="p-3"><AdminNavigation expanded lowStock={stock.count} activeOrders={orders?.length} onNavigate={() => setDrawerOpen(false)} /></div>
-                  <div className="mt-auto grid gap-2 border-t border-border p-3">{profile}</div>
+                  <div className="mt-auto flex items-start gap-2 border-t border-border-subtle p-3">
+                    <div className="grid min-w-0 flex-1 gap-2">{profile}</div>
+                    <ThemeToggle menuPosition="above" />
+                  </div>
                 </SheetContent>
               </Sheet>
-              <Button type="button" variant="quiet" className="hidden size-9 min-w-9 px-0 md:inline-flex" aria-label="Toggle sidebar"
+              <Button type="button" variant="quiet" className="hidden size-11 px-0 md:inline-flex" aria-label="Toggle sidebar"
                 aria-pressed={railExpanded ?? undefined}
                 onClick={() => setRailExpanded((value) => !(value ?? window.matchMedia("(min-width: 80rem)").matches))}>
                 <PanelLeft aria-hidden="true" className="size-4" />
@@ -156,10 +161,11 @@ export function AdminShell({ userName, restaurantName, logo, logout, children, f
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <AdminFeatureSlots slots={featureSlots} />
-              <LiveIndicator lastSyncedAt={lastSyncedAt} failed={failed} />
+              <LiveIndicator lastSyncedAt={lastSyncedAt} failed={failed} compact />
+              <ThemeToggle />
               <details className="group relative">
-                <summary aria-label="Admin account menu" className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control px-1.5 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-7 place-items-center rounded-full bg-warning-subtle text-xs font-bold text-primary" aria-hidden="true">{initials}</span>
+                <summary aria-label="Admin account menu" className="flex min-h-11 min-w-11 cursor-pointer list-none items-center gap-1.5 rounded-control px-1.5 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden">
+                  <span className="grid size-7 place-items-center rounded-full bg-warning-subtle text-xs font-bold text-accent-text" aria-hidden="true">{initials}</span>
                   <span className="hidden sm:inline">Admin</span>
                   <ChevronDown aria-hidden="true" className="hidden size-3.5 text-muted-foreground sm:block" />
                 </summary>

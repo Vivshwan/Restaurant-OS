@@ -38,7 +38,7 @@ function prepareTheme(config: typeof themeConfig, choices: readonly ThemeChoice[
     const pathname = location.pathname.replace(/\/$/, "");
     const paper = pathname.endsWith("/receipt") || pathname === "/admin/tables/print";
     root.toggleAttribute("data-paper-route", paper);
-    const chromeTheme = paper ? "paper" : /^\/admin(?:\/|$)/.test(pathname) ? "dark" : resolved;
+    const chromeTheme = paper ? "paper" : resolved;
     themeColor.content = config.themeColors[chromeTheme];
     window.dispatchEvent(new Event("restaurant-theme-change"));
   }

@@ -42,7 +42,7 @@ export default async function DashboardPage() {
             <p className="text-5xl leading-tight font-semibold text-foreground tabular-nums">{summary.activeOrders}</p>
             <p className="mt-1 text-sm text-muted-foreground">{heldTables.length} {heldTables.length === 1 ? "table occupied" : "tables occupied"}</p>
           </div>
-          <Button asChild variant="outline" className="mt-auto w-full border-primary/70 bg-background/30 text-primary hover:bg-muted">
+          <Button asChild variant="outline" className="mt-auto w-full border-control-border bg-background/30 text-accent-text hover:bg-muted">
             <Link href="/admin/orders">Open live orders <ArrowRight aria-hidden="true" className="size-4" /></Link>
           </Button>
         </SectionCard>
@@ -50,17 +50,17 @@ export default async function DashboardPage() {
         {awaitingPayment.length || summary.lowStock.length || summary.needsStockCount.length ? (
           <SectionCard title="Needs attention" icon={TriangleAlert} className="border-warning/35 bg-warning-subtle">
             <ul className="divide-y divide-border">
-              {awaitingPayment.length > 0 && <li><Link href="/admin/tables" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
+              {awaitingPayment.length > 0 && <li><Link href="/admin/tables" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
                 <ReceiptText aria-hidden="true" className="size-4 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1"><span className="block font-semibold">Tables awaiting payment</span><span className="wrap-break-word text-xs text-muted-foreground">{nameList}</span></span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
               </Link></li>}
-              {summary.lowStock.length > 0 && <li><Link href="/admin/inventory#stock?status=attention" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
+              {summary.lowStock.length > 0 && <li><Link href="/admin/inventory#stock?status=attention" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
                 <Package aria-hidden="true" className="size-4 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1"><span className="block font-semibold">Low-stock ingredients</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.lowStock.join(", ")}</span></span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
               </Link></li>}
-              {summary.needsStockCount.length > 0 && <li><Link href="/admin/inventory#count-and-waste" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-primary">
+              {summary.needsStockCount.length > 0 && <li><Link href="/admin/inventory#count-and-waste" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
                 <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
                 <span className="min-w-0 flex-1"><span className="block font-semibold">Ingredients that need a count</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.needsStockCount.join(", ")}</span></span>
                 <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />

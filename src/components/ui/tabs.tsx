@@ -13,7 +13,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrim
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
-      className={cn("min-h-11 min-w-11 rounded-t-control border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-60 data-[state=active]:border-primary data-[state=active]:font-semibold data-[state=active]:text-primary", className)}
+      className={cn("min-h-11 min-w-11 rounded-t-control border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-60 data-[state=active]:border-accent-text data-[state=active]:font-semibold data-[state=active]:text-accent-text", className)}
       {...props}
     />
   );

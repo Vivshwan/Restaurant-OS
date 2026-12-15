@@ -52,7 +52,7 @@ export function CategoryEditor({ category, nextSortOrder, pending, submit }: Edi
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" disabled={pending}
-          className={category ? "h-9" : undefined} aria-label={category ? `Edit category ${category.name}` : undefined}>
+          className={category ? "h-11" : undefined} aria-label={category ? `Edit category ${category.name}` : undefined}>
           {category ? <Pencil aria-hidden="true" className="size-3.5" /> : <Plus aria-hidden="true" className="size-4" />}
           {category ? "Edit category" : "Add category"}
         </Button>
@@ -136,7 +136,7 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
       setOpen(value);
     }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" className="h-9" disabled={pending} aria-label={`${action} for ${item.name}`}>
+        <Button type="button" variant="outline" className="h-11" disabled={pending} aria-label={`${action} for ${item.name}`}>
           <ImagePlus aria-hidden="true" className="size-3.5" />{action}
         </Button>
       </DialogTrigger>
@@ -150,7 +150,7 @@ export function DishImageEditor({ item, pending, submit }: EditorProps & {
             unoptimized referrerPolicy="no-referrer" className="size-32 rounded-control bg-muted object-cover" />}
           <div className="grid gap-2">
             <Label htmlFor={`${id}-file`}>Upload from computer</Label>
-            <Input id={`${id}-file`} type="file" accept={dishImageFileTypes} disabled={busy} onChange={(event) => {
+            <Input id={`${id}-file`} type="file" className="h-12 pl-0 text-sm" accept={dishImageFileTypes} disabled={busy} onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               setError(null);
               if (file && file.size > dishImageUploadLimit) {
@@ -209,7 +209,7 @@ export function MenuItemEditor({ item, categoryId, categories, inventory, pendin
   return (
     <Dialog open={open} onOpenChange={(value) => { if (value) setError(null); setOpen(value); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant={primaryAction ? "default" : "outline"} className={primaryAction ? undefined : "h-9"}
+        <Button type="button" variant={primaryAction ? "default" : "outline"} className={primaryAction ? undefined : "h-11"}
           disabled={pending} aria-label={item ? `Edit item ${item.name}` : undefined}>
           {item ? <Pencil aria-hidden="true" className="size-3.5" /> : <Plus aria-hidden="true" className="size-4" />}
           {item ? "Edit" : primaryAction ? "Add menu item" : "Add item"}

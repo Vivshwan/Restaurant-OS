@@ -22,7 +22,7 @@ import { orderHistoryFiltersSchema, type OrderHistoryFilters } from "@/validatio
 export const metadata: Metadata = { title: "Order history" };
 
 const historyPath = "/admin/orders/history";
-const selectClass = "h-10 min-w-0 w-full rounded-control border border-control-border bg-card px-3 text-sm";
+const selectClass = "h-11 min-w-0 w-full rounded-control border border-control-border bg-card px-3 text-sm";
 const orderTones = { PLACED: "info", PREPARING: "warning", SERVED: "success", COMPLETED: "success", CANCELLED: "danger" } as const;
 
 function historyHref(filters: OrderHistoryFilters, page: number, order?: string) {
@@ -56,7 +56,7 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
         <Button asChild variant="outline"><Link href="/admin/orders"><ClipboardList className="size-4" aria-hidden="true" />Live orders</Link></Button>
       </div>
       <Card className="p-4" aria-label="Order filters">
-        <form action={historyPath} className="space-y-3 [&_input]:h-10 [&_input]:text-sm">
+        <form action={historyPath} className="space-y-3 [&_input]:h-11 [&_input]:text-sm">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="grid gap-2">
               <Label htmlFor="history-search">Order ID</Label>
@@ -114,7 +114,7 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
                     <TableCell>
                       <Link id={`history-order-${order.id}`} href={historyHref(filters, history.page, order.id)} scroll={false}
                         aria-label={`View order ${order.id}`}
-                        className="wrap-break-word font-mono text-xs font-semibold text-primary underline underline-offset-4 after:absolute after:inset-0 after:content-['']">
+                        className="wrap-break-word font-mono text-xs font-semibold text-accent-text underline underline-offset-4 after:absolute after:inset-0 after:content-['']">
                         {order.id}
                       </Link>
                     </TableCell>
