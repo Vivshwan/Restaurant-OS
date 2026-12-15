@@ -186,7 +186,7 @@ export function PaymentCheckout({ scope, restaurantName, feedbackPath }: {
       <Button type="button" onClick={pay} className="w-full" aria-busy={state.phase === "opening" || state.phase === "verifying"}
         disabled={state.phase !== "idle" && state.phase !== "retry" && state.phase !== "pending"}
       >
-        {labels[state.phase]}
+        <span key={state.phase} className={state.phase === "paid" ? "motion-fade" : undefined}>{labels[state.phase]}</span>
       </Button>
       <p className="flex items-center justify-center gap-1.5 text-center text-sm text-muted-foreground">
         <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0" /> Secure checkout by Razorpay

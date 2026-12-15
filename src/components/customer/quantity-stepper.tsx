@@ -1,5 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { Ref } from "react";
+import { QuantityValue } from "@/components/shared/motion";
 import { Button } from "@/components/ui/button";
 import { MAX_ITEM_QUANTITY } from "@/validations/order";
 
@@ -21,7 +22,7 @@ export function QuantityStepper({ name, quantity, onChange, canIncrease = true, 
         <Minus aria-hidden="true" className="size-4" />
       </Button>
       <output className="min-w-7 text-center text-sm font-semibold tabular-nums">
-        <span className="sr-only">{name} quantity: </span>{quantity}
+        <span className="sr-only">{name} quantity: </span><QuantityValue value={quantity} />
       </output>
       <Button
         type="button" variant="quiet" className="size-11 px-0 text-accent-text"

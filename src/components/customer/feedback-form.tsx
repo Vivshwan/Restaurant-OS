@@ -8,7 +8,6 @@ import { Loader } from "@/components/shared/loader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { features } from "@/config/features";
-import { cn } from "@/lib/utils";
 import { MAX_FEEDBACK_COMMENT_LENGTH } from "@/validations/feedback";
 import type { OrderScope } from "@/validations/order";
 
@@ -66,7 +65,11 @@ export function FeedbackForm({ scope, skipPath, tags }: { scope: OrderScope; ski
                 <input type="radio" name="rating" value={value} required checked={rating === value}
                   onChange={() => setRating(value)} className="peer sr-only" />
                 <span className="grid min-h-16 min-w-11 justify-items-center gap-0.5 rounded-control px-0.5 py-2 text-center text-xs text-muted-foreground hover:bg-muted peer-checked:bg-warning-subtle peer-checked:font-semibold peer-checked:text-warning peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring">
-                  <Star aria-hidden="true" className={cn("size-7 sm:size-8", value <= rating ? "fill-warning text-warning" : "text-accent-text")} />
+                  <span className="relative grid size-7 place-items-center sm:size-8">
+                    <Star aria-hidden="true" className="size-full text-accent-text" />
+                    {value <= rating && <Star key={rating} aria-hidden="true" className="motion-star absolute inset-0 size-full fill-warning text-warning"
+                      style={{ animationDelay: index * 40 + "ms" }} />}
+                  </span>
                   <span className="sr-only">{value} {value === 1 ? "star" : "stars"}, </span>{label}
                 </span>
               </label>

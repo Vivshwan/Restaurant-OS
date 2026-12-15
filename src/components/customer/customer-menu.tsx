@@ -1,5 +1,6 @@
 "use client";
 
+import * as m from "motion/react-m";
 import { Check, Leaf, Search, SlidersHorizontal, Tag, Utensils } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
@@ -7,6 +8,9 @@ import { CartCheckout } from "@/components/customer/cart-checkout";
 import { DishCard } from "@/components/customer/dish-card";
 import { GuestTheme } from "@/components/customer/guest-theme";
 import { ItemCustomizer } from "@/components/customer/item-customizer";
+import { MotionProvider } from "@/components/shared/motion-provider";
+import { PresenceItem, PresenceList } from "@/components/shared/motion";
+import { useMotionSafe } from "@/components/shared/use-motion-safe";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Button } from "@/components/ui/button";
@@ -15,11 +19,16 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { features } from "@/config/features";
 import { evaluateMenuChoices, type CustomerMenuData, type CustomerMenuItem } from "@/lib/menu-choices";
+import { filterMotionLimit, gentleSpring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { cartLineKey, createCartStore, getCartKey, type CartItem } from "@/store/cart";
 import { MAX_ORDER_ITEMS } from "@/validations/order";
 
-export function CustomerMenu({ categories, restaurantId, restaurantName, tableId, tableNumber, taxPercent, profile, children, activeOffer }: {
+export function CustomerMenu(props: CustomerMenuProps) {
+  return <MotionProvider layout><MenuContent {...props} /></MotionProvider>;
+}
+
+type CustomerMenuProps = {
   categories: CustomerMenuData;
   restaurantId: string;
   restaurantName: string;
@@ -29,7 +38,11 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
   profile: import("@/lib/customer-session").CheckoutProfile;
   children: ReactNode;
   activeOffer?: string;
-}) {
+};
+
+function MenuContent({ categories, restaurantId, restaurantName, tableId, tableNumber, taxPercent, profile, children, activeOffer }: CustomerMenuProps) {
+  const safe = useMotionSafe();
+  const [filterSource, setFilterSource] = useState<CustomerMenuData>();
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(true);
@@ -61,6 +74,9 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
     ),
   })).filter((category) => category.items.length > 0), [categories, query, vegOnly]);
 
+  const filterChanged = filterSource === categories;
+  const animatedDishes = new Set(visibleCategories.flatMap(({ items }) => items).slice(0, filterMotionLimit).map(({ id }) => id));
+  const visibleByCategory = new Map(visibleCategories.map(({ id, items }) => [id, items]));
   const hasMenuItems = menuItems.length > 0;
   const eagerDishes = visibleCategories.flatMap(({ items }) => items).slice(0, 2);
   const selectedCategory = visibleCategories.find(({ id }) => id === activeCategory)?.id ?? visibleCategories[0]?.id;
@@ -103,13 +119,13 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
     if (!list || !current) return;
     const viewport = list.getBoundingClientRect();
     const item = current.getBoundingClientRect();
-    if (item.right > viewport.right) list.scrollLeft += item.right - viewport.right + 12;
-    else if (item.left < viewport.left) list.scrollLeft -= viewport.left - item.left + 12;
-  }, [selectedCategory]);
+    const left = item.right > viewport.right ? item.right - viewport.right + 12 : Math.min(0, item.left - viewport.left - 12);
+    if (left) list.scrollBy({ left, behavior: safe ? "smooth" : "instant" });
+  }, [selectedCategory, safe]);
 
   return (
     <>
-      <GuestTheme className="min-h-dvh pb-10">
+      <GuestTheme className="motion-stage min-h-dvh pb-10">
         {children}
         <h1 id="menu" tabIndex={-1} className="sr-only">Menu</h1>
         {hasMenuItems && (
@@ -123,7 +139,7 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
                   type="search"
                   placeholder="Search dishes…"
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => { setFilterSource(categories); setSearch(event.target.value); }}
                   className="bg-card pl-9"
                 />
               </div>
@@ -136,14 +152,16 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
               {visibleCategories.length > 0 && (
                 <nav aria-label="Menu categories" className="min-w-0 flex-1">
                   <SkipLink target="menu-dishes" label="Skip to dishes" />
-                  <ul ref={categoryList} className="flex gap-1.5 overflow-x-auto overscroll-x-contain">
+                  <m.ul layoutScroll={safe} ref={categoryList} className="flex gap-1.5 overflow-x-auto overscroll-x-contain">
                     {visibleCategories.map((category) => (
                       <li key={category.id} className="shrink-0">
                         <a
                           href={`#category-${encodeURIComponent(category.id)}`}
                           aria-current={selectedCategory === category.id ? "location" : undefined}
-                          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted focus-visible:-outline-offset-2 aria-[current=location]:border-primary aria-[current=location]:bg-primary aria-[current=location]:text-primary-foreground aria-[current=location]:hover:bg-primary"
+                          className="relative isolate inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted focus-visible:-outline-offset-2 aria-[current=location]:border-primary aria-[current=location]:text-primary-foreground"
                         >
+                          {selectedCategory === category.id && <m.span aria-hidden="true" layoutId={safe ? "menu-category" : undefined} initial={false}
+                            transition={gentleSpring} className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-primary" />}
                           {selectedCategory === category.id
                             ? <Check aria-hidden="true" className="size-3.5" />
                             : <Utensils aria-hidden="true" className="size-3.5" />}
@@ -151,7 +169,7 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
                         </a>
                       </li>
                     ))}
-                  </ul>
+                  </m.ul>
                 </nav>
               )}
               <div id="menu-filters" hidden={!filtersVisible}>
@@ -159,7 +177,7 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
                   <Label htmlFor="veg-only" className="flex min-h-11 items-center gap-1 text-xs">
                     <Leaf aria-hidden="true" className="size-3.5 text-success" />Veg only
                   </Label>
-                  <Switch id="veg-only" checked={vegOnly} onCheckedChange={setVegOnly} className="before:border before:border-control-border before:bg-muted [&>span]:bg-muted-foreground data-[state=checked]:[&>span]:bg-primary-foreground" />
+                  <Switch id="veg-only" checked={vegOnly} onCheckedChange={(value) => { setFilterSource(categories); setVegOnly(value); }} className="before:border before:border-control-border before:bg-muted [&>span]:bg-muted-foreground data-[state=checked]:[&>span]:bg-primary-foreground" />
                 </div>
               </div>
             </div>
@@ -170,36 +188,36 @@ export function CustomerMenu({ categories, restaurantId, restaurantName, tableId
           <Tag aria-hidden="true" className="size-4 shrink-0" />{activeOffer}
         </p>}
 
-        <div id="menu-dishes" tabIndex={-1} className={cn("mx-auto max-w-3xl scroll-mt-32 space-y-3 px-4 pt-4 sm:px-6 [&_button]:scroll-mt-36 [&_button]:scroll-mb-24", cartItems.length > 0 && "pb-24")}>
-          {visibleCategories.length ? (
-            visibleCategories.map((category) => (
+        <div id="menu-dishes" tabIndex={-1} className={cn("motion-loaded-content mx-auto max-w-3xl scroll-mt-32 space-y-3 px-4 pt-4 sm:px-6 [&_button]:scroll-mt-36 [&_button]:scroll-mb-24", cartItems.length > 0 && "pb-24")}>
+          {categories.map((category) => (
               <section
                 key={category.id}
                 id={`category-${category.id}`}
                 tabIndex={-1}
                 aria-labelledby={`heading-${category.id}`}
-                className="scroll-mt-32 rounded-detail"
+                className="scroll-mt-32 rounded-detail has-[ul:empty]:hidden"
               >
                 <h2 id={`heading-${category.id}`} className="sr-only">
                   {category.name}
                 </h2>
-                <ul className="grid gap-3">
-                  {category.items.map((item) => (
-                    <li key={item.id}>
+                <ul className="relative grid gap-3"><PresenceList>
+                  {visibleByCategory.get(category.id)?.map((item) => (
+                    <PresenceItem key={item.id} enabled={animatedDishes.has(item.id)} enter={filterChanged}>
                       <DishCard item={item} cart={cart} quantity={cartQuantities.get(cartLineKey({ menuItemId: item.id })) ?? 0}
                         cartFull={cartItems.length >= MAX_ORDER_ITEMS} eager={eagerDishes.includes(item)}
                         onCustomize={() => setCustomizing({ item })}
                       />
-                    </li>
+                    </PresenceItem>
                   ))}
-                </ul>
+                </PresenceList></ul>
               </section>
-            ))
-          ) : (
-            <EmptyState title={hasMenuItems ? "No dishes match." : "The menu is empty"}
+            ))}
+          {!visibleCategories.length && (
+            <EmptyState illustrate title={hasMenuItems ? "No dishes match." : "The menu is empty"}
               description={hasMenuItems ? undefined : "Ask your server what’s available today."}>
               {hasMenuItems && (
                 <Button type="button" variant="secondary" onClick={() => {
+                  setFilterSource(categories);
                   setSearch("");
                   setVegOnly(false);
                   searchInput.current?.focus();

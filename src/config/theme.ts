@@ -2,6 +2,8 @@ export const themeChoices = ["light", "dark", "system"] as const;
 export type ThemeChoice = (typeof themeChoices)[number];
 export type ColorTheme = Exclude<ThemeChoice, "system">;
 
+export const motion = { enabled: true };
+
 export const themeConfig = {
   defaultTheme: "dark",
   enableSystem: true,

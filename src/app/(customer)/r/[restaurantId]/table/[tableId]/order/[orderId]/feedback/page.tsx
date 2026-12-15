@@ -1,6 +1,7 @@
-import { CircleCheck, FileText, Heart, MessageCircle } from "lucide-react";
+import { FileText, Heart, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { DrawnCheck } from "@/components/shared/drawn-check";
 import { FeedbackForm } from "@/components/customer/feedback-form";
 import { GuestTheme } from "@/components/customer/guest-theme";
 import { OrderHeader } from "@/components/customer/order-header";
@@ -54,9 +55,9 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
   return (
     <GuestTheme className="min-h-dvh pb-6">
       <OrderHeader name={order.restaurant.name} number={order.table.number} menuPath={menuPath} completed />
-      <div className="mx-auto grid max-w-120 gap-3 px-4 pt-4">
-        <h1 className="flex items-center justify-center gap-2 rounded-surface border border-success/40 bg-success-subtle px-3 py-3 text-center text-base font-semibold text-success">
-          <CircleCheck aria-hidden="true" className="size-5 shrink-0" />Payment received · Thank you
+      <div className="motion-loaded-content mx-auto grid max-w-120 gap-3 px-4 pt-4">
+        <h1 className="motion-payment-banner flex items-center justify-center gap-2 rounded-surface border border-success/40 bg-success-subtle px-3 py-3 text-center text-base font-semibold text-success">
+          <DrawnCheck className="size-5 shrink-0" />Payment received · Thank you
         </h1>
         <Card aria-labelledby="payment-title" className="divide-y divide-border px-3">
           <h2 id="payment-title" className="py-3 font-semibold">Payment successful · {provider}</h2>
@@ -75,7 +76,7 @@ export default async function OrderFeedbackPage({ params, searchParams }: {
         {showThanks ? (
           <Card className="space-y-3 p-4">
             <Heart aria-hidden="true" className="size-5 text-accent-text" />
-            <h2 className="font-display text-2xl font-semibold text-accent-text">{order.feedback ? "Thank you for your feedback" : "Thank you for dining with us"}</h2>
+            <h2 className="motion-fade font-display text-2xl font-semibold text-accent-text">{order.feedback ? "Thank you for your feedback" : "Thank you for dining with us"}</h2>
             {order.feedback && <div className="space-y-2 rounded-control border border-border bg-muted p-3 text-sm">
               <p className="font-semibold">Your rating · {order.feedback.rating} / 5</p>
               {order.feedback.comment && <p className="whitespace-pre-wrap wrap-break-word text-muted-foreground">{order.feedback.comment}</p>}

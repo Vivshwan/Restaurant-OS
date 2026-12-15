@@ -75,7 +75,9 @@ test("a phone-verified order from the seeded table appears on the admin board", 
     await admin.goto("/admin/orders");
 
     const placed = admin.getByRole("region", { name: /^Placed/ });
-    const card = placed.locator("section").filter({ has: admin.getByText(guestName, { exact: true }) });
+    const orderRef = orderId!.slice(-6).toUpperCase();
+    const card = placed.getByRole("region", { name: "Table 6, order " + orderRef, exact: true });
+    await expect(card.getByText(guestName, { exact: false })).toBeVisible();
     await expect(card.getByRole("heading", { name: "Table 06", exact: true })).toBeVisible();
     await expect(card.getByText(itemName, { exact: true })).toBeVisible();
   } finally {

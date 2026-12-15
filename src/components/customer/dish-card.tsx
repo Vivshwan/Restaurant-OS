@@ -1,14 +1,17 @@
 "use client";
 
+import * as m from "motion/react-m";
 import { Plus, Star } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { DishImage } from "@/components/customer/dish-image";
 import { QuantityStepper } from "@/components/customer/quantity-stepper";
 import { VegMarker } from "@/components/customer/veg-marker";
+import { useMotionSafe } from "@/components/shared/use-motion-safe";
 import { Price } from "@/components/shared/price";
 import { Button } from "@/components/ui/button";
 import { features } from "@/config/features";
 import { hasMenuChoices, type CustomerMenuItem } from "@/lib/menu-choices";
+import { gentleSpring } from "@/lib/motion";
 import { cartLineKey, type CartStore } from "@/store/cart";
 
 export function DishCard({ item, cart, quantity, cartFull, eager, onCustomize }: {
@@ -19,6 +22,7 @@ export function DishCard({ item, cart, quantity, cartFull, eager, onCustomize }:
   eager: boolean;
   onCustomize: () => void;
 }) {
+  const safe = useMotionSafe();
   const { addItem, updateQuantity } = cart.getState();
   const addButton = useRef<HTMLButtonElement>(null);
   const increaseButton = useRef<HTMLButtonElement>(null);
@@ -64,7 +68,10 @@ export function DishCard({ item, cart, quantity, cartFull, eager, onCustomize }:
           <span className="font-semibold">{item.variants.length > 0 && "From "}<Price amount={item.fromPrice} /></span>
           {!item.isAvailable && <span className="text-sm font-medium text-muted-foreground">Unavailable</span>}
         </div>
-        {!hasChoices && quantity > 0 ? (
+        <div className="relative isolate shrink-0">
+          <m.span aria-hidden="true" layout={safe} transition={gentleSpring}
+            className="pointer-events-none absolute -inset-px -z-10 rounded-control border border-control-border" />
+          {!hasChoices && quantity > 0 ? (
           <QuantityStepper name={item.name} quantity={quantity} canIncrease={item.isAvailable} increaseRef={increaseButton}
             onChange={(value, byKeyboard) => {
               if (value === 0 && byKeyboard) nextFocus.current = "add";
@@ -85,11 +92,18 @@ export function DishCard({ item, cart, quantity, cartFull, eager, onCustomize }:
               }
               if (event.detail === 0) nextFocus.current = "increase";
               addItem({ menuItemId: item.id, name: item.name, unitPrice: item.price });
+              if (safe) {
+                const button = event.currentTarget;
+                const image = button.closest("article")?.querySelector("img");
+                const from = (image ?? button).getBoundingClientRect();
+                void import("@/components/customer/fly-to-cart").then(({ flyToCart }) => flyToCart(from, image?.currentSrc));
+              }
             }}
           >
             <Plus aria-hidden="true" className="size-3.5" />Add
           </Button>
-        )}
+          )}
+        </div>
       </div>
     </article>
   );

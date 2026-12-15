@@ -2,6 +2,8 @@ import { Clock3, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GuestTheme } from "@/components/customer/guest-theme";
+import { HomeHeader } from "@/components/shared/home-header";
+import { PressScale } from "@/components/shared/motion-reveal";
 import { HomeMark } from "@/components/shared/home-mark";
 import { HomeNavigationDrawer } from "@/components/shared/home-navigation-drawer";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -33,24 +35,24 @@ export function HomeShell({ children, restaurant, accountAction, isAdmin }: {
 
   const accountLinks = accountAction ? (
     <>
-      <Button asChild>
-        {isAdmin ? <Link href="/admin/dashboard">Open dashboard</Link> : <a href="#view-menu">View menu</a>}
+      <Button asChild className="motion-press">
+        {isAdmin ? <Link href="/admin/dashboard"><PressScale>Open dashboard</PressScale></Link> : <a href="#view-menu"><PressScale>View menu</PressScale></a>}
       </Button>
       {accountAction}
     </>
   ) : (
     <>
       <Link href="/login" className={navigationLink}>Log in</Link>
-      <Button asChild><Link href="/signup">Create account</Link></Button>
+      <Button asChild className="motion-press"><Link href="/signup"><PressScale>Create account</PressScale></Link></Button>
     </>
   );
 
   const account = <div className="flex items-center gap-2 sm:gap-3">{accountLinks}</div>;
 
   return (
-    <GuestTheme className="flex min-h-dvh flex-col bg-[radial-gradient(ellipse_34rem_26rem_at_95%_8%,var(--glow),transparent),radial-gradient(ellipse_30rem_32rem_at_0%_51%,var(--glow-soft),transparent)]">
+    <GuestTheme className="motion-stage flex min-h-dvh flex-col bg-[radial-gradient(ellipse_34rem_26rem_at_95%_8%,var(--glow),transparent),radial-gradient(ellipse_30rem_32rem_at_0%_51%,var(--glow-soft),transparent)]">
       <SkipLink />
-      <header className="sticky top-0 z-30 border-b border-border bg-card">
+      <HomeHeader>
         <div className={`${homeWidth} grid min-h-17 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-2 lg:grid-cols-[1fr_auto_1fr]`}>
           <Wordmark />
           <nav aria-label="Main navigation" className="hidden items-center gap-4 text-muted-foreground lg:flex xl:gap-7">
@@ -60,7 +62,7 @@ export function HomeShell({ children, restaurant, accountAction, isAdmin }: {
           <div className="flex items-center gap-1 justify-self-end lg:hidden"><ThemeToggle /><HomeNavigationDrawer account={account} /></div>
           <div className="hidden items-center gap-2 justify-self-end lg:flex">{account}<ThemeToggle /></div>
         </div>
-      </header>
+      </HomeHeader>
       {children}
       <footer className="mt-auto border-t border-border bg-card">
         <div className={`${homeWidth} grid gap-5 py-8 sm:grid-cols-[1fr_auto] sm:items-start`}>

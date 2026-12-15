@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./motion.css";
 @config "../../tailwind.config.ts";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -313,11 +314,6 @@ body:has(.admin-shell) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .guest-welcome,
-  .guest-order-hero {
-    animation: landing-reveal 200ms ease-out both;
-  }
-
   :is(.guest-theme, .admin-shell) .skeleton {
     position: relative;
     overflow: hidden;
@@ -329,6 +325,10 @@ body:has(.admin-shell) {
     background: linear-gradient(90deg, transparent, var(--glow), transparent);
     content: "";
     animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+
+  .guest-theme .skeleton::after {
+    animation-duration: 2s;
   }
 }
 
@@ -357,24 +357,11 @@ body:has(.admin-shell) {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home-hero,
-  .auth-card {
-    animation: landing-reveal 220ms ease-out both;
-  }
-}
-
-@keyframes landing-reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation: none !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 @media print {

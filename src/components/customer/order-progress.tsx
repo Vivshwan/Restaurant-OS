@@ -2,6 +2,7 @@
 
 import { Check, ChefHat, CircleX, ClipboardList, Hourglass, Utensils } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useEffect, useRef } from "react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,12 @@ export function OrderProgress({ orderId, restaurantId, tableId, initial, prepMin
 
   const isCompleted = current.status === OrderStatus.COMPLETED;
   const isCancelled = current.status === OrderStatus.CANCELLED;
+  const previousStatus = useRef(initial.status);
+  useEffect(() => {
+    if (previousStatus.current === current.status) return;
+    previousStatus.current = current.status;
+    if (current.status === OrderStatus.PREPARING) toast.success("Your order is being prepared");
+  }, [current.status]);
   const currentStep = steps.findIndex(({ status }) => status === current.status);
 
   return (
@@ -62,6 +69,8 @@ export function OrderProgress({ orderId, restaurantId, tableId, initial, prepMin
       {!isCancelled && (
         <div className="relative">
           <div aria-hidden="true" className="absolute inset-x-1/6 top-5 border-t border-control-border" />
+          <div aria-hidden="true" className="motion-step-line absolute inset-x-1/6 top-5 h-px origin-left bg-primary"
+            style={{ transform: "scaleX(" + (isCompleted ? 1 : Math.max(0, currentStep) / (steps.length - 1)) + ")" }} />
           <ol className="relative grid grid-cols-3 text-center text-sm">
             {steps.map(({ status, icon: Icon }, index) => {
               const reached = isCompleted || index <= currentStep;
@@ -69,7 +78,8 @@ export function OrderProgress({ orderId, restaurantId, tableId, initial, prepMin
               return (
                 <li key={status} aria-current={current.status === status ? "step" : undefined} className="space-y-1.5">
                   <span aria-hidden="true" className={cn(
-                    "mx-auto grid size-10 place-items-center rounded-full border bg-card",
+                    "relative mx-auto grid size-10 place-items-center rounded-full border bg-card",
+                    current.status === OrderStatus.PREPARING && status === OrderStatus.PREPARING && "motion-current-step",
                     reached ? "border-primary bg-primary text-primary-foreground" : "border-control-border text-muted-foreground",
                   )}>
                     {done ? <Check className="size-4" /> : <Icon className="size-4" />}

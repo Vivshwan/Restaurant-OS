@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, Smartphone } from "lucide-react";
+import { ArrowRight, Check, Smartphone } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useMotionSafe } from "@/components/shared/use-motion-safe";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,10 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
   refreshing?: boolean;
 }) {
   const atEntry = !onBack;
+  const safe = useMotionSafe();
+  const [verified, setVerified] = useState(false);
+  const [codeAttempt, setCodeAttempt] = useState(0);
+  const [resendLength, setResendLength] = useState(1);
   const [number, setNumber] = useState("");
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState<string | null>(null);
@@ -66,6 +71,7 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
       const body = await response.json() as { data?: { resendAfter: number; demoCode?: string }; error?: string };
       const wait = body.data?.resendAfter ?? Number(response.headers.get("Retry-After"));
       if (wait > 0) {
+        setResendLength(wait);
         setResendAt(Date.now() + wait * 1000);
         setRemaining(wait);
       }
@@ -82,7 +88,7 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || verified) return;
     if (!phone) {
       await send();
       return;
@@ -96,11 +102,15 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
     try {
       const result = await signIn("phone-otp", { phone, code, name: name.trim(), redirect: false });
       if (!result?.ok || result.error) {
+        setCodeAttempt((value) => value + 1);
         setError(verificationErrors[result?.code ?? ""] ?? "Could not verify your phone. Try again.");
         return;
       }
+      setVerified(true);
+      if (safe) await new Promise<void>((resolve) => window.setTimeout(resolve, 140));
       onVerified(maskIndianPhone(phone), name.trim());
     } catch {
+      setVerified(false);
       setError("Could not verify your phone. Try again.");
     } finally {
       setPending(false);
@@ -110,7 +120,7 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
   return (
     <form onSubmit={submit} className={atEntry ? undefined : "min-h-0 overflow-y-auto overscroll-contain px-5 py-4"}
       aria-busy={pending || refreshing}>
-      <fieldset className="space-y-4" disabled={pending || refreshing}>
+      <fieldset className="space-y-4" disabled={pending || refreshing || verified}>
         <div className={atEntry ? "space-y-3 rounded-surface border border-border bg-card p-4 sm:p-5" : "space-y-4"}>
           {atEntry && <div className="space-y-2">
             <Smartphone aria-hidden="true" className="size-6 text-accent-text" strokeWidth={1.6} />
@@ -118,7 +128,7 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
             {!phone && <p className="text-sm text-muted-foreground">Enter your mobile number to access the menu, place orders, and view your bill.</p>}
           </div>}
           {phone ? (
-            <>
+            <div className="motion-otp-step space-y-3">
               <p className="text-sm">Enter the code for {maskIndianPhone(phone)}.</p>
               {demoCode && <p role="status" className="rounded-control border border-border bg-muted p-3 text-sm">
                 Demo mode: your code is {demoCode} (SMS is not enabled)
@@ -134,16 +144,16 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
                       setCode(event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6));
                     }}
                   />
-                  <span aria-hidden="true" className="grid grid-cols-6 gap-1.5 rounded-control group-focus-within:ring-2 group-focus-within:ring-ring">
+                  <span aria-hidden="true" key={codeAttempt} data-invalid={Boolean(error && codeAttempt)} className="motion-otp-digits grid grid-cols-6 gap-1.5 rounded-control group-focus-within:ring-2 group-focus-within:ring-ring">
                     {Array.from({ length: 6 }, (_, index) => (
                       <span key={index} className="grid min-h-12 place-items-center rounded-control border border-control-border text-lg font-semibold">
-                        {code[index]}
+                        <span key={code[index] ?? "empty"} className={code[index] ? "motion-pop" : undefined}>{code[index]}</span>
                       </span>
                     ))}
                   </span>
                 </span>
               </Label>
-            </>
+            </div>
           ) : (
             <>
               <Label className="grid gap-2">
@@ -163,16 +173,20 @@ export function PhoneVerification({ initialName, onVerified, onBack, refreshing 
             <Input className="min-h-11" autoComplete="name" value={name} maxLength={MAX_GUEST_NAME_LENGTH}
               onChange={(event) => setName(event.target.value)} />
           </Label>}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="motion-fade text-sm text-destructive">{error}</p>}
         </div>
-        <Button type="submit" className="min-h-11 w-full" disabled={!phone && remaining > 0}>
-          {refreshing ? "Opening menu…" : pending ? (phone ? "Checking code…" : "Sending code…") :
+        <Button type="submit" className={atEntry && !phone ? "motion-welcome-action relative min-h-11 w-full" : "min-h-11 w-full"} disabled={!phone && remaining > 0}>
+          {verified ? "Phone verified" : refreshing ? "Opening menu…" : pending ? (phone ? "Checking code…" : "Sending code…") :
             phone ? (atEntry ? "Verify and view menu" : "Verify and place order") : (atEntry ? "Send verification code" : "Send code")}
-          {atEntry && <ArrowRight aria-hidden="true" className="size-4" />}
+          {verified ? <Check aria-hidden="true" className="motion-pop size-4" /> : atEntry && <ArrowRight aria-hidden="true" className="size-4" />}
         </Button>
         <div className="flex flex-wrap gap-2">
           {phone && <>
             <Button type="button" variant="outline" className="min-h-11" disabled={remaining > 0} onClick={() => void send()}>
+              {remaining > 0 && <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 -rotate-90 text-accent-text">
+                <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" opacity="0.25" />
+                <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - remaining / resendLength} />
+              </svg>}
               {remaining ? `Resend in ${remaining}s` : "Resend code"}
             </Button>
             <Button type="button" variant="quiet" className="min-h-11" onClick={() => {

@@ -16,7 +16,7 @@ export function HomeNavigationDrawer({ account }: { account: ReactNode }) {
           <Menu aria-hidden="true" className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="guest-theme max-w-xs"
+      <SheetContent motionOverlay className="motion-drawer guest-theme max-w-xs"
         onEscapeKeyDown={(event) => {
           if (isThemeMenuOpen(event.target)) event.preventDefault();
         }}

@@ -3,6 +3,7 @@ import { Instrument_Sans, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 import { ThemeScript } from "@/components/shared/theme-script";
 import { Toaster } from "@/components/ui/sonner";
+import { motion } from "@/config/theme";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -28,7 +29,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${instrumentSans.variable} ${newsreader.variable}`}>
+    <html lang="en" data-motion={motion.enabled ? undefined : "off"} suppressHydrationWarning className={`${instrumentSans.variable} ${newsreader.variable}`}>
       <head><ThemeScript /></head>
       <body className="min-h-screen antialiased">
         {children}

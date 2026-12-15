@@ -1,10 +1,12 @@
-import { Bell, Check, FileText, Heart, Plus } from "lucide-react";
+import { Bell, FileText, Heart, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BillTotals } from "@/components/customer/bill-totals";
 import { CheckoutSteps } from "@/components/customer/checkout-steps";
 import { GuestTheme } from "@/components/customer/guest-theme";
 import { OrderHeader } from "@/components/customer/order-header";
+import { OrderCelebration } from "@/components/customer/order-celebration";
+import { DrawnCheck } from "@/components/shared/drawn-check";
 import { OrderProgress } from "@/components/customer/order-progress";
 import { OrderLineList } from "@/components/customer/order-line-list";
 import { PaymentCheckout } from "@/components/customer/payment-checkout";
@@ -59,7 +61,7 @@ export default async function OrderPage({ params }: {
     <GuestTheme className="min-h-dvh pb-6">
       <OrderHeader name={order.restaurant.name} number={order.table.number} menuPath={menuPath} />
       <CheckoutSteps current={3} />
-      <div className="mx-auto grid max-w-120 gap-3 px-4 pt-4">
+      <div className="motion-loaded-content mx-auto grid max-w-120 gap-3 px-4 pt-4">
         <Card className="guest-order-hero relative isolate grid justify-items-center gap-3 overflow-hidden px-4 py-5 text-center">
           {!cancelled && <>
             <svg aria-hidden="true" viewBox="0 0 360 140" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 -z-10 size-full text-decorative-gold/65">
@@ -68,12 +70,13 @@ export default async function OrderPage({ params }: {
                 <circle cx="107" cy="102" r="2" /><circle cx="249" cy="19" r="2" /><circle cx="22" cy="126" r="2" /><circle cx="341" cy="116" r="2" />
               </g>
             </svg>
-            <div className="grid size-24 content-center justify-items-center gap-1 rounded-full border-2 border-primary bg-warning-subtle text-accent-text shadow-[0_0_18px_var(--glow)]">
-              <Check aria-hidden="true" className="size-6" />
+            <div className="motion-seal grid size-24 content-center justify-items-center gap-1 rounded-full border-2 border-primary bg-warning-subtle text-accent-text shadow-[0_0_18px_var(--glow)]">
+              <DrawnCheck className="size-6" />
               <span className="max-w-19 text-xs leading-tight font-semibold uppercase">Order confirmed</span>
             </div>
+            <OrderCelebration orderId={order.id} />
           </>}
-          <h1 className="font-display text-4xl leading-none font-semibold text-accent-text">{cancelled ? "Order cancelled" : "Thank you"}</h1>
+          <h1 className="motion-confirmation-title font-display text-4xl leading-none font-semibold text-accent-text">{cancelled ? "Order cancelled" : "Thank you"}</h1>
         </Card>
         <OrderProgress key={order.id} orderId={order.id} restaurantId={restaurantId} tableId={tableId}
           initial={{ status: order.status, updatedAt: order.updatedAt.toISOString() }}

@@ -16,11 +16,11 @@ const sides = {
   bottom: "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-overlay border-t",
 };
 
-export function SheetContent({ side = "right", className, children, ...props }:
-  ComponentProps<typeof DialogPrimitive.Content> & { side?: keyof typeof sides }) {
+export function SheetContent({ side = "right", motionOverlay = false, className, children, ...props }:
+  ComponentProps<typeof DialogPrimitive.Content> & { side?: keyof typeof sides; motionOverlay?: boolean }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className={dialogOverlayClass} />
+      <DialogPrimitive.Overlay className={cn(dialogOverlayClass, motionOverlay && "motion-drawer-overlay")} />
       <DialogPrimitive.Content
         className={cn("fixed z-50 flex flex-col overflow-y-auto border-border bg-card text-foreground shadow-overlay", sides[side], className)}
         {...props}

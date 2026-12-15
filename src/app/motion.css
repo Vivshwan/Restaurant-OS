@@ -1,0 +1,141 @@
+/* Stage 1 CSS starts from the final state when motion is disabled. */
+:root {
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.motion-hero-photo { isolation: isolate; }
+
+.motion-hero-photo::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 10px 36px var(--glow);
+  content: "";
+}
+
+.motion-press-content { transform-origin: center; }
+.motion-hero-sweep { position: relative; overflow: hidden; }
+.motion-hero-sweep::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, var(--glow) 50%, transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.motion-home-header[data-scrolled="true"] {
+  border-color: var(--control-border);
+  background-color: color-mix(in srgb, var(--card) 94%, var(--primary));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) {
+    [data-entrance="ready"] {
+      .motion-hero-chip, .motion-hero-title, .motion-hero-description, .motion-hero-actions {
+        animation: motion-hero-copy 280ms var(--motion-out) both;
+      }
+      .motion-hero-title { animation-delay: 40ms; }
+      .motion-hero-title-next { animation-delay: 120ms; }
+      .motion-hero-description { animation-delay: 180ms; }
+      .motion-hero-actions { animation-delay: 240ms; }
+      .motion-hero-photo { animation: motion-photo 420ms var(--motion-out) 260ms both; }
+      .motion-hero-photo::before { animation: motion-opacity 420ms var(--motion-out) 260ms both; }
+      .motion-hero-sweep::after { animation: motion-sweep 320ms ease-out 680ms both; }
+    }
+    .motion-press-content, .motion-option { transition: scale var(--motion-fast) var(--motion-out), border-color var(--motion-fast) ease; }
+    .motion-press:active .motion-press-content, .motion-option:active:not(:disabled) { scale: 0.97; }
+    .motion-home-header { transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+    .motion-drawer[data-state="open"] { animation: motion-drawer-in var(--motion-base) var(--motion-out) both; }
+    .motion-drawer[data-state="closed"] { animation: motion-drawer-out var(--motion-fast) var(--motion-in) both; pointer-events: none; }
+    .motion-drawer-overlay[data-state="open"] { animation: motion-opacity var(--motion-base) ease-out both; }
+    .motion-drawer-overlay[data-state="closed"] { animation: motion-opacity-out var(--motion-fast) ease-in both; pointer-events: none; }
+    .motion-page { animation: motion-page-in 180ms ease-out both; }
+    .motion-page :where(.guest-theme:not([role="status"])) > .motion-loaded-content {
+      animation: motion-page-in 180ms ease-out both;
+    }
+    .auth-card { animation: motion-card-in var(--motion-base) var(--motion-out) both; }
+    .motion-shake, .motion-otp-digits[data-invalid="true"] { animation: motion-shake 280ms ease-in-out both; }
+    .auth-card input { transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+    .motion-fade { animation: motion-opacity var(--motion-fast) ease-out both; }
+    .motion-login-spinner { animation: motion-spinner 320ms linear 1; }
+    .motion-welcome-action::after, .motion-current-step::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 0 18px var(--glow);
+      content: "";
+      pointer-events: none;
+      animation: motion-glow 2.4s ease-in-out infinite;
+    }
+    .motion-otp-step { animation: motion-otp-step var(--motion-base) var(--motion-out) both; }
+    .motion-pop { animation: motion-pop var(--motion-fast) var(--motion-out) both; }
+    .motion-count-up { animation: motion-count-up var(--motion-fast) var(--motion-out) both; }
+    .motion-count-down { animation: motion-count-down var(--motion-fast) var(--motion-out) both; }
+    .motion-bump { animation: motion-bump var(--motion-fast) var(--motion-out) both; }
+    .motion-step-line { transition: transform var(--motion-base) var(--motion-out); }
+    .motion-customizer[open]::backdrop { animation: motion-opacity var(--motion-base) ease-out both; }
+    .motion-seal { animation: motion-pop var(--motion-base) var(--motion-out) both; }
+    .motion-confirmation-title { animation: motion-card-in var(--motion-base) var(--motion-out) both; }
+    .motion-check path { stroke-dasharray: 1; animation: motion-check-draw 280ms var(--motion-out) both; }
+    .motion-payment-banner { animation: motion-banner-in var(--motion-base) var(--motion-out) both; }
+    .motion-star { animation: motion-star-fill var(--motion-fast) var(--motion-out) both; }
+    :is(.motion-page, .guest-theme) .error-state-illustration, .motion-state-illustration { animation: motion-pop var(--motion-base) var(--motion-out) both; }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .motion-card-lift {
+    transition: translate var(--motion-base) var(--motion-out), border-color var(--motion-fast) ease;
+  }
+  :root:not([data-motion="off"]) .motion-card-lift:hover {
+    translate: 0 -4px;
+    border-color: var(--primary);
+  }
+}
+
+@keyframes motion-hero-copy { from { transform: translateY(5px); } to { transform: translateY(0); } }
+@keyframes motion-photo { from { transform: scale(1.03); } to { transform: scale(1); } }
+@keyframes motion-sweep { from { transform: translateX(-85%); opacity: 0.9; } to { transform: translateX(85%); opacity: 0; } }
+@keyframes motion-opacity { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-opacity-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes motion-page-in { from { opacity: 0.92; } to { opacity: 1; } }
+@keyframes motion-card-in { from { transform: translateY(12px); opacity: 0.8; } to { transform: translateY(0); opacity: 1; } }
+@keyframes motion-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@keyframes motion-spinner { to { transform: rotate(1turn); } }
+@keyframes motion-glow { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.8; } }
+@keyframes motion-otp-step { from { transform: translateX(16px); opacity: 0.8; } to { transform: translateX(0); opacity: 1; } }
+@keyframes motion-pop { from { transform: scale(0.9); opacity: 0.75; } to { transform: scale(1); opacity: 1; } }
+@keyframes motion-count-up { from { transform: translateY(8px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+@keyframes motion-count-down { from { transform: translateY(-8px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+@keyframes motion-star-fill { 0% { opacity: 0; transform: scale(0.9); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes motion-bump { 50% { transform: scale(1.15); } }
+@keyframes motion-banner-in { from { transform: translateY(-8px); opacity: 0.8; } to { transform: translateY(0); opacity: 1; } }
+@keyframes motion-check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes motion-drawer-in { from { transform: translateX(100%); opacity: 0.7; } to { transform: translateX(0); opacity: 1; } }
+@keyframes motion-drawer-out { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.motion-stage, .motion-page, .home-hero, .auth-card, .motion-drawer, .motion-drawer-overlay),
+  :root :is(.motion-stage, .motion-page, .home-hero, .auth-card, .motion-drawer, .motion-drawer-overlay) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.motion-page .shared-loader-icon { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .motion-page .shared-loader-icon { animation: motion-spinner 320ms linear 1; }
+}

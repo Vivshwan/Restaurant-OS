@@ -1,14 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound, type LucideIcon } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { useMotionSafe } from "@/components/shared/use-motion-safe";
 import { HomeMark } from "@/components/shared/home-mark";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,6 +31,10 @@ type AuthField = {
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
+  const safe = useMotionSafe();
+  const [success, setSuccess] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const card = useRef<HTMLElement>(null);
   const isSignup = mode === "signup";
   const submissionInFlight = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -41,6 +46,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       : { email: "", password: "" },
   });
   const { isSubmitting } = form.formState;
+  useEffect(() => {
+    if (!safe || !submitError || !card.current) return;
+    const shake = card.current.animate([0, -4, 4, -4, 4, 0].map((x) => ({ transform: "translateX(" + x + "px)" })), {
+      duration: 280, easing: "ease-in-out",
+    });
+    return () => shake.cancel();
+  }, [attempt, safe, submitError]);
   const submitLabel = isSignup ? "Create account" : "Log in";
 
   const fields: AuthField[] = [
@@ -50,8 +62,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       placeholder: "Enter your password", icon: LockKeyhole },
   ];
 
+  async function showSuccess() {
+    setSuccess(true);
+    if (safe) await new Promise<void>((resolve) => window.setTimeout(resolve, 140));
+  }
+
   async function submit(values: AuthFields) {
     setSubmitError(null);
+    setAttempt((value) => value + 1);
     try {
       if (isSignup) {
         const response = await fetch("/api/auth/signup", {
@@ -65,6 +83,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           return;
         }
         toast.success("Account created. Log in to continue.");
+        await showSuccess();
         router.replace("/login");
         return;
       }
@@ -79,14 +98,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           : "Could not log in. Try again.");
         return;
       }
+      await showSuccess();
       window.location.replace("/login");
     } catch {
+      setSuccess(false);
       setSubmitError("The request failed. Check your connection and try again.");
     }
   }
 
   return (
-    <Card aria-labelledby="auth-heading" className="auth-card space-y-5 rounded-overlay border-control-border p-5 shadow-[0_0_42px_var(--glow-soft)] sm:p-7">
+    <Card ref={card} aria-labelledby="auth-heading" className="auth-card space-y-5 rounded-overlay border-control-border p-5 shadow-[0_0_42px_var(--glow-soft)] sm:p-7">
       <header className="space-y-3">
         <p className="flex items-center gap-2 text-sm text-accent-text">
           <HomeMark className="size-6" />
@@ -105,7 +126,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <form noValidate
           onSubmit={async (event) => {
             event.preventDefault();
-            if (submissionInFlight.current) return;
+            if (submissionInFlight.current || success) return;
             submissionInFlight.current = true;
             try {
               await form.handleSubmit(submit, () => setSubmitError(null))(event);
@@ -140,7 +161,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
                         aria-label={passwordVisible ? "Hide password" : "Show password"}
                         aria-pressed={passwordVisible}
                       >
-                        {passwordVisible ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+                        <span aria-hidden="true" className="grid size-4">
+                          {passwordVisible ? <EyeOff key="hide" className="motion-fade size-4" /> : <Eye key="show" className="motion-fade size-4" />}
+                        </span>
                         {passwordVisible ? "Hide" : "Show"}
                       </Button>
                     )}
@@ -153,16 +176,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               );
             }} />
           ))}
-          {submitError && (
-            <p id="account-submit-error" role="alert" className="flex items-start gap-2 rounded-control bg-danger-subtle px-3 py-2 text-sm text-destructive">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div aria-live="polite" aria-atomic="true">
+            {submitError && <p key={attempt} id="account-submit-error" className="motion-fade flex items-start gap-2 rounded-control bg-danger-subtle px-3 py-2 text-sm text-destructive">
+              <span aria-hidden="true" className="mt-0.5 size-4 shrink-0"><CircleAlert className="size-4" /></span>
               {submitError}
-            </p>
-          )}
-          <Button className="w-full" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? (
+            </p>}
+          </div>
+          <Button className="w-full" type="submit" disabled={isSubmitting || success}>
+            {success ? <><Check aria-hidden="true" className="motion-pop size-4" />{isSignup ? "Account created" : "Logged in"}</> : isSubmitting ? (
               <>
-                <LoaderCircle className="size-4" aria-hidden="true" />
+                <LoaderCircle className="motion-login-spinner size-4" aria-hidden="true" />
                 {isSignup ? "Creating account…" : "Logging in…"}
               </>
             ) : <>{submitLabel}<ChevronRight className="size-4" aria-hidden="true" /></>}
