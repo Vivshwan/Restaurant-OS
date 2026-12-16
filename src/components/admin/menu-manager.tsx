@@ -101,7 +101,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
       <TabsContent value="menu" className="mt-0 space-y-4">
         {!shown.length && <EmptyState title={query ? "No dishes or categories match" : "No active categories"}
           description={query ? "Try a different dish or category name." : "Add a category or restore one from the Archived tab."} />}
-        {shown.map((category) => {
+        {shown.map((category, index) => {
           const items = category.items.filter(({ isArchived }) => !isArchived);
           const visibleItems = matches(category.name) ? items : items.filter((item) => matches(item.name));
           return (
@@ -121,7 +121,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                 </div>
               </header>
               {visibleItems.length ? (
-                <MenuListTable label={category.name + " dishes"} columns={["Item", "Price", "Availability", "Actions"]}>
+                <MenuListTable view={query} rowOffset={shown.slice(0, index).reduce((count, earlier) => count + earlier.items.filter((item) => !item.isArchived && (matches(earlier.name) || matches(item.name))).length, 0)} label={category.name + " dishes"} columns={["Item", "Price", "Availability", "Actions"]}>
                   {visibleItems.map((item) => {
                     const availableSizes = item.variants.filter(({ isAvailable }) => isAvailable);
                     const sizes = availableSizes.length ? availableSizes : item.variants;
@@ -148,7 +148,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
                         <TableCell className="xl:min-w-44">
                           <div className="flex flex-wrap items-center gap-2">
                             <Switch aria-label={item.name + " availability"} checked={item.isAvailable} disabled={editor.pending}
-                              className="data-[state=checked]:before:bg-success data-[state=checked]:[&>span]:bg-card"
+                              className="[--switch-active:var(--success)] [--switch-thumb-active:var(--card)]"
                               onCheckedChange={(isAvailable) => void editor.submit({ action: "setAvailability", id: item.id, isAvailable })} />
                             <StatusBadge label={item.isAvailable ? "Switched on" : "Switched off (manual)"}
                               tone={item.isAvailable ? "success" : "neutral"} />
@@ -185,7 +185,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
       <TabsContent value="groups" className="mt-0"><ModifierGroupsManager groups={groups} {...editor} /></TabsContent>
       <TabsContent value="categories" className="mt-0">
         {shown.length ? <Card className="overflow-hidden">
-          <MenuListTable label="Active categories" columns={["Category", "Sort order", "Active dishes", "Actions"]}>
+          <MenuListTable view={query} label="Active categories" columns={["Category", "Sort order", "Active dishes", "Actions"]}>
             {shown.map((category) => (
               <TableRow key={category.id}>
                 <TableCell className="font-semibold">{category.name}{category.hasOrderHistory && <HistoryNote />}</TableCell>
@@ -209,7 +209,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
             description={query ? "Clear your search to view all archived entries." : "Archived categories, dishes, modifier groups and options appear here."} />}
         {archivedCategories.length > 0 && <Card className="overflow-hidden">
           <h2 className="p-4 text-panel">Categories</h2>
-          <MenuListTable label="Archived categories" columns={["Category", "Actions"]}>
+          <MenuListTable view={query} label="Archived categories" columns={["Category", "Actions"]}>
             {archivedCategories.map((category) => <TableRow key={category.id}>
               <TableCell>
                 <p className="wrap-break-word font-medium">{category.name}</p>
@@ -225,7 +225,7 @@ export function MenuManager({ restaurantName, categories, inventory, groups }: {
         </Card>}
         {archivedItems.length > 0 && <Card className="overflow-hidden">
           <h2 className="p-4 text-panel">Dishes</h2>
-          <MenuListTable label="Archived dishes" columns={["Dish", "Actions"]}>
+          <MenuListTable view={query} label="Archived dishes" columns={["Dish", "Actions"]}>
             {archivedItems.map((item) => <TableRow key={item.id}>
               <TableCell>
                 <div className="flex items-center gap-3">

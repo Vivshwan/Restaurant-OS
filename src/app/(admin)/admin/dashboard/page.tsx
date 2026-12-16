@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader, DashboardRefresh } from "@/components/admin/admin-shell";
 import { DashboardSalesChart } from "@/components/admin/dashboard-sales-chart";
+import { DashboardAttention, DashboardTableChip } from "@/components/admin/dashboard-motion";
+import { AnimatedValue } from "@/components/shared/animated-number";
+import { adminMotion } from "@/lib/motion";
 import { KpiTile } from "@/components/admin/kpi-tile";
 import { SectionCard } from "@/components/admin/section-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { Price } from "@/components/shared/price";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { getAdminRestaurant } from "@/lib/admin-restaurant";
@@ -20,7 +22,6 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 const businessDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: reportTimeZone });
 const time = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: reportTimeZone });
-const rating = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 const tones = { PLACED: "info", PREPARING: "warning", SERVED: "success", COMPLETED: "success", CANCELLED: "danger" } as const;
 
 export default async function DashboardPage() {
@@ -39,7 +40,9 @@ export default async function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <SectionCard title="Active orders" icon={ClipboardList} className="border-success/30 bg-success-subtle">
           <div className="my-auto">
-            <p className="text-5xl leading-tight font-semibold text-foreground tabular-nums">{summary.activeOrders}</p>
+            <p className="text-5xl leading-tight font-semibold text-foreground tabular-nums">
+              <AnimatedValue amount={summary.activeOrders} format="plain" fromZero milliseconds={adminMotion.chart} />
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">{heldTables.length} {heldTables.length === 1 ? "table occupied" : "tables occupied"}</p>
           </div>
           <Button asChild variant="outline" className="mt-auto w-full border-control-border bg-background/30 text-accent-text hover:bg-muted">
@@ -47,31 +50,37 @@ export default async function DashboardPage() {
           </Button>
         </SectionCard>
 
-        {awaitingPayment.length || summary.lowStock.length || summary.needsStockCount.length ? (
-          <SectionCard title="Needs attention" icon={TriangleAlert} className="border-warning/35 bg-warning-subtle">
-            <ul className="divide-y divide-border">
-              {awaitingPayment.length > 0 && <li><Link href="/admin/tables" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
-                <ReceiptText aria-hidden="true" className="size-4 shrink-0 text-warning" />
-                <span className="min-w-0 flex-1"><span className="block font-semibold">Tables awaiting payment</span><span className="wrap-break-word text-xs text-muted-foreground">{nameList}</span></span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
-              </Link></li>}
-              {summary.lowStock.length > 0 && <li><Link href="/admin/inventory#stock?status=attention" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
-                <Package aria-hidden="true" className="size-4 shrink-0 text-warning" />
-                <span className="min-w-0 flex-1"><span className="block font-semibold">Low-stock ingredients</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.lowStock.join(", ")}</span></span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
-              </Link></li>}
-              {summary.needsStockCount.length > 0 && <li><Link href="/admin/inventory#count-and-waste" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
-                <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
-                <span className="min-w-0 flex-1"><span className="block font-semibold">Ingredients that need a count</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.needsStockCount.join(", ")}</span></span>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
-              </Link></li>}
-            </ul>
-          </SectionCard>
-        ) : (
-          <SectionCard title="All clear" icon={CircleCheck}>
-            <p className="text-sm text-muted-foreground">No served tables are awaiting payment, and ingredients are above their stock thresholds.</p>
-          </SectionCard>
-        )}
+        <DashboardAttention items={[
+          ...awaitingPayment.map(({ id }) => `payment:${id}`),
+          ...summary.lowStock.map((name) => `low:${name}`),
+          ...summary.needsStockCount.map((name) => `count:${name}`),
+        ]}>
+          {awaitingPayment.length || summary.lowStock.length || summary.needsStockCount.length ? (
+            <SectionCard title="Needs attention" icon={TriangleAlert} className="border-warning/35 bg-warning-subtle">
+              <ul className="divide-y divide-border">
+                {awaitingPayment.length > 0 && <li><Link href="/admin/tables" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
+                  <ReceiptText aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">Tables awaiting payment</span><span className="wrap-break-word text-xs text-muted-foreground">{nameList}</span></span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                </Link></li>}
+                {summary.lowStock.length > 0 && <li><Link href="/admin/inventory#stock?status=attention" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
+                  <Package aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">Low-stock ingredients</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.lowStock.join(", ")}</span></span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                </Link></li>}
+                {summary.needsStockCount.length > 0 && <li><Link href="/admin/inventory#count-and-waste" className="flex min-h-12 items-center gap-3 rounded-detail py-2 text-sm hover:text-accent-text">
+                  <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">Ingredients that need a count</span><span className="wrap-break-word text-xs text-muted-foreground">{summary.needsStockCount.join(", ")}</span></span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-warning" />
+                </Link></li>}
+              </ul>
+            </SectionCard>
+          ) : (
+            <SectionCard title="All clear" icon={CircleCheck}>
+              <p className="text-sm text-muted-foreground">No served tables are awaiting payment, and ingredients are above their stock thresholds.</p>
+            </SectionCard>
+          )}
+        </DashboardAttention>
 
         <SectionCard title="Live table map" icon={Armchair}>
           {summary.tables.length ? (
@@ -80,14 +89,13 @@ export default async function DashboardPage() {
                 const active = table.status !== "FREE";
                 const StatusIcon = table.awaitingPayment ? ReceiptText : active ? CircleDot : CircleCheck;
                 return (
-                  <li key={table.id} className={cn("rounded-control border px-1.5 py-2 text-center",
-                    table.awaitingPayment ? "border-warning/35 bg-warning-subtle" : active ? "border-success/35 bg-success-subtle" : "border-border bg-muted")}>
+                  <DashboardTableChip key={table.id} tone={table.awaitingPayment ? "due" : active ? "active" : "free"}>
                     <p className="wrap-break-word text-xs font-semibold">Table {table.number}</p>
                     <p className={cn("mt-0.5 flex flex-wrap items-center justify-center gap-x-1 text-xs", table.awaitingPayment ? "text-warning" : active ? "text-success" : "text-muted-foreground")}>
                       <StatusIcon aria-hidden="true" className="size-3 shrink-0" />
                       {table.awaitingPayment ? <span title="Awaiting payment"><span className="sr-only">Payment </span>Due</span> : active ? "Active" : "Free"}
                     </p>
-                  </li>
+                  </DashboardTableChip>
                 );
               })}
             </ul>
@@ -103,12 +111,12 @@ export default async function DashboardPage() {
         <div className="grid auto-rows-[minmax(8.5rem,auto)] grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiTile label="Orders placed" value={summary.orders} icon={ClipboardList}
             change={summary.previousOrders > 0 ? summary.orders / summary.previousOrders - 1 : undefined} />
-          <KpiTile label="Paid revenue" value={<Price amount={summary.revenue} />} icon={ChartNoAxesCombined} featured
+          <KpiTile label="Paid revenue" value={summary.revenue} format="price" icon={ChartNoAxesCombined} featured
             change={summary.previousRevenue > 0 ? summary.revenue / summary.previousRevenue - 1 : undefined}
             sparkline={summary.previousRevenue > 0 && summary.hasSales ? summary.hourlyRevenue.map(({ revenue }) => revenue) : undefined} />
-          <KpiTile label="Average ticket" value={summary.averageTicket === null ? "—" : <Price amount={summary.averageTicket} />}
+          <KpiTile label="Average ticket" value={summary.averageTicket ?? "—"} format="price"
             icon={ReceiptText} detail="Per paid order" />
-          <KpiTile label="Customer satisfaction" value={summary.averageRating === null ? "—" : rating.format(summary.averageRating) + " / 5"}
+          <KpiTile label="Customer satisfaction" value={summary.averageRating ?? "—"} format="rating"
             icon={Star} detail={summary.reviewCount + (summary.reviewCount === 1 ? " review today" : " reviews today")} />
         </div>
       </section>
@@ -116,7 +124,8 @@ export default async function DashboardPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <SectionCard title="Live sales and order timeline" icon={Activity}>
           <p className="text-xs text-muted-foreground">Paid revenue by hour (IST)</p>
-          {summary.hasSales ? <DashboardSalesChart data={summary.hourlyRevenue} /> : (
+          <DashboardSalesChart data={summary.hourlyRevenue} visible={summary.hasSales} />
+          {!summary.hasSales && (
             <div className="grid min-h-64 items-center">
               <EmptyState title="No payments today" description="Paid revenue appears here as orders are settled." />
             </div>

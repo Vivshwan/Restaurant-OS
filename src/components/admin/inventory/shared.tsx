@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { AdminRows } from "@/components/admin/admin-rows";
 import { AdminTable } from "@/components/admin/admin-table";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatInventoryQuantity, inventoryBaseUnitSchema, parseInventoryQuantity, type InventoryBaseUnit } from "@/lib/inventory-units";
 import { cn } from "@/lib/utils";
 import type { AdminInventoryItem } from "@/services/inventory-admin.service";
@@ -152,23 +153,23 @@ export function ResourceState({ error, refresh, label }: { error?: string; refre
 }
 
 export type TableColumn<T> = { label: string; render: (row: T) => ReactNode; className?: string; primary?: boolean };
-export function InventoryTable<T>({ label, columns, rows, rowKey, empty, description, mobileScroll }: {
+export function InventoryTable<T>({ label, columns, rows, rowKey, empty, description, mobileScroll, motionView }: {
   label: string; columns: TableColumn<T>[]; rows: T[]; rowKey: (row: T) => string;
-  empty: string; description?: string; mobileScroll?: boolean;
+  empty: string; description?: string; mobileScroll?: boolean; motionView?: string;
 }) {
   if (!rows.length) return <Card className="p-4"><EmptyState title={empty} description={description} /></Card>;
   return <Card className={cn("min-w-0 overflow-hidden", mobileScroll &&
     "max-md:[&_[role=region]]:max-h-[min(48dvh,26rem)] max-md:[&_[role=region]]:overflow-y-auto")}>
     <AdminTable aria-label={label} stacked keyboardScroll className="text-sm tabular-nums">
       <TableHeader><TableRow>{columns.map((column) => <TableHead key={column.label} scope="col">{column.label}</TableHead>)}</TableRow></TableHeader>
-      <TableBody>{rows.map((row) => <TableRow key={rowKey(row)} className="max-md:odd:bg-card max-md:even:bg-muted/30">
+      <AdminRows name={label} view={motionView} mutable={motionView !== undefined}>{rows.map((row) => <TableRow key={rowKey(row)} className="max-md:odd:bg-card max-md:even:bg-muted/30">
         {columns.map((column) => <TableCell key={column.label} className={cn("whitespace-normal align-top", column.className)}>
           <div className={column.primary ? "font-semibold" : "max-md:grid max-md:grid-cols-[minmax(85px,35%)_minmax(0,1fr)] max-md:items-start max-md:gap-2"}>
             {!column.primary && <span className="text-xs text-muted-foreground md:hidden" aria-hidden="true">{column.label}</span>}
             <div className="min-w-0 wrap-break-word">{column.render(row)}</div>
           </div>
         </TableCell>)}
-      </TableRow>)}</TableBody>
+      </TableRow>)}</AdminRows>
     </AdminTable>
   </Card>;
 }

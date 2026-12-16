@@ -36,13 +36,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <nav aria-label="Report period" className="inline-flex gap-1 rounded-control bg-muted p-1">
             {(["weekly", "monthly"] as const).map((mode) => (
               <Button key={mode} asChild variant={period.period === mode ? "default" : "outline"} className="h-11 border-0">
-                <Link href={`${reportsPath}?period=${mode}`} aria-current={period.period === mode ? "true" : undefined}>
+                <Link data-admin-chart-filter href={`${reportsPath}?period=${mode}`} aria-current={period.period === mode ? "true" : undefined}>
                   {mode === "weekly" ? "Weekly" : "Monthly"}
                 </Link>
               </Button>
             ))}
           </nav>
-          <Form key={key} action={reportsPath} className="flex w-full min-w-0 flex-wrap items-end gap-3 lg:w-auto lg:flex-1 [&_input]:h-11 [&_input]:text-sm">
+          <Form data-admin-chart-filter key={key} action={reportsPath} className="flex w-full min-w-0 flex-wrap items-end gap-3 lg:w-auto lg:flex-1 [&_input]:h-11 [&_input]:text-sm">
             <input type="hidden" name="period" value={period.period} />
             <div className="grid gap-2">
               <Label htmlFor="sales-from">From</Label>

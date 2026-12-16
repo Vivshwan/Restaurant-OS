@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowRight, Check, ChefHat, ClipboardList, Volume2, VolumeX } from "lucide-react";
+import { AnimatePresence, LayoutGroup, useIsPresent } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import { toast } from "sonner";
 import { AdminFeatureSlots, type AdminFeatureContent } from "@/components/admin/admin-feature-slots";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
@@ -12,11 +14,13 @@ import { LiveIndicator } from "@/components/admin/live-indicator";
 import { OrderReceiptActions } from "@/components/admin/order-receipt-actions";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Price } from "@/components/shared/price";
+import { useMotionSafe } from "@/components/shared/use-motion-safe";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { adminPollIntervalMs, useAdminPolling } from "@/hooks/useAdminPolling";
 import { formatAdminOrderDate, orderStatusLabels } from "@/lib/admin-orders";
+import { adminMotion, easeOut } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ActiveAdminOrder } from "@/services/order-admin.service";
 import { orderStatusUpdateSchema } from "@/validations/order-admin";
@@ -42,8 +46,7 @@ function subscribeToMutePreference(update: () => void) {
   };
 }
 
-function elapsedTime(placedAt: string, now: number) {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(placedAt)) / 60000));
+function elapsedTime(minutes: number) {
   if (!minutes) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
@@ -61,8 +64,34 @@ const placedTime = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata",
 });
 
-function OrderCard({ order, now, refresh, isNew, printKot }: {
-  order: ActiveAdminOrder; now: number | null; refresh: () => void; isNew: boolean; printKot?: ReactNode;
+const orderTransition = { duration: adminMotion.standard / 1000, ease: easeOut };
+
+function OrderMotion({ id, safe, entry, status, revision, ref, children }: {
+  id: string; safe: boolean; entry?: "new" | "moved"; status: ActiveAdminOrder["status"];
+  revision: string; ref?: Ref<HTMLDivElement>; children: ReactNode;
+}) {
+  const present = useIsPresent();
+  return <m.div ref={ref} data-order-card={id} data-order-entry={entry} inert={!present} aria-hidden={!present || undefined}
+    className="relative rounded-surface" layout={safe && "position"} layoutId={safe ? id : undefined}
+    layoutDependency={revision} initial={false} transition={orderTransition}
+    exit={safe ? "removed" : undefined}
+    variants={{ removed: (currentIds: Set<string>) => currentIds.has(id) ? {} : { opacity: 0, y: -adminMotion.distance } }}>
+    {entry && <span key={status} aria-hidden="true" className={cn("admin-order-highlight", entry === "new" && "admin-order-highlight-new")} />}
+    <div className={entry === "new" ? "admin-order-enter" : undefined}>{children}</div>
+  </m.div>;
+}
+
+function ElapsedOrderTime({ minutes }: { minutes: number }) {
+  const overdue = minutes >= 15;
+  const label = "· placed " + elapsedTime(minutes);
+  return <span className="inline-grid">
+    <span className={cn("admin-colour-layer col-start-1 row-start-1", overdue && "opacity-0")}>{label}</span>
+    <span aria-hidden="true" className={cn("admin-colour-layer col-start-1 row-start-1 text-warning", !overdue && "opacity-0")}>{label}</span>
+  </span>;
+}
+
+const OrderCard = memo(function OrderCard({ order, elapsed, refresh, isNew, printKot }: {
+  order: ActiveAdminOrder; elapsed: number | null; refresh: () => void; isNew: boolean; printKot?: ReactNode;
 }) {
   const [stockAction, setStockAction] = useState<"RESTORE" | "WASTE">();
   const { pending, submit } = useAdminMutation(
@@ -86,7 +115,7 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
         <span className="font-semibold">#{orderRef}</span>
         <span aria-hidden="true">·</span>
         <time dateTime={order.createdAt} title={formatAdminOrderDate(order.createdAt)}>{placedTime.format(new Date(order.createdAt))} IST</time>
-        {order.status === "PREPARING" && now !== null && <span>· placed {elapsedTime(order.createdAt, now)}</span>}
+        {elapsed !== null && <ElapsedOrderTime minutes={elapsed} />}
       </p>
       <p className="wrap-break-word text-xs text-muted-foreground">
         {order.customerName}{order.maskedPhone && <span> · {order.maskedPhone}</span>}
@@ -113,9 +142,12 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
       </div>
       <div className="flex flex-wrap gap-1.5 [&_a]:min-h-11 [&_a]:px-2 [&_a]:text-xs [&_button]:min-h-11 [&_button]:px-2 [&_button]:text-xs">
         {nextStatus && (
-          <Button type="button" disabled={pending} onClick={() => void submit({ status: nextStatus })}>
+          <Button type="button" disabled={pending} aria-busy={pending} onClick={() => void submit({ status: nextStatus })}>
             {nextStatus === "PREPARING" ? <ChefHat aria-hidden="true" className="size-3.5" /> : <Check aria-hidden="true" className="size-3.5" />}
-            {nextStatus === "PREPARING" ? "Start prep" : "Mark served"}
+            <span className="inline-grid">
+              <span className={cn("col-start-1 row-start-1", pending && "invisible")}>{nextStatus === "PREPARING" ? "Start prep" : "Mark served"}</span>
+              {pending && <span className="admin-order-pending col-start-1 row-start-1">Saving…</span>}
+            </span>
           </Button>
         )}
         <Button asChild variant="outline"><Link id={`live-order-${order.id}`} scroll={false} prefetch={false}
@@ -140,7 +172,10 @@ function OrderCard({ order, now, refresh, isNew, printKot }: {
       </div>
     </Card>
   );
-}
+}, (previous, next) =>
+  previous.elapsed === next.elapsed && previous.isNew === next.isNew && previous.refresh === next.refresh &&
+  previous.printKot === next.printKot &&
+  (previous.order === next.order || JSON.stringify(previous.order) === JSON.stringify(next.order)));
 
 export function LiveOrderBoard({ initialOrders, completed, restaurantName, counterOrder, kotActions }: {
   initialOrders: ActiveAdminOrder[];
@@ -215,6 +250,33 @@ export function LiveOrderBoard({ initialOrders, completed, restaurantName, count
   }, [router, seenOrders]);
 
   const { data: orders, failed, refresh, lastSyncedAt } = useAdminPolling("/api/admin/orders/active", initialOrders, { onUpdate: notify });
+  const safe = useMotionSafe();
+  const displayed = new Map(orders.map((order) => [order.id, order]));
+  for (const order of completed) {
+    if (!displayed.has(order.id)) displayed.set(order.id, order);
+  }
+  const [visual, setVisual] = useState(() => ({
+    orders: initialOrders, completed,
+    newPlaced: [] as string[],
+    entries: new Map<string, "new" | "moved">(),
+  }));
+  if (visual.orders !== orders || visual.completed !== completed) {
+    const previous = new Map([...visual.completed, ...visual.orders].map(({ id, status }) => [id, status]));
+    const entries = new Map<string, "new" | "moved">();
+    const newPlaced: string[] = [];
+    for (const { id, status } of displayed.values()) {
+      const prior = previous.get(id);
+      const enteredPlaced = !prior && status === "PLACED" && highlighted.has(id);
+      const entry = prior === status ? visual.entries.get(id) : prior ? "moved" : enteredPlaced ? "new" : undefined;
+      if (entry) entries.set(id, entry);
+      if (enteredPlaced) newPlaced.unshift(id);
+    }
+    const placed = new Set(orders.filter(({ status }) => status === "PLACED").map(({ id }) => id));
+    setVisual({ orders, completed, entries, newPlaced: [...newPlaced, ...visual.newPlaced.filter((id) => placed.has(id))] });
+  }
+  const currentIds = new Set(displayed.keys());
+  const priority = new Map(visual.newPlaced.map((id, index) => [id, index]));
+  const revision = JSON.stringify([...displayed.values()].map(({ id, status }) => [id, status]));
 
   function toggleMute() {
     const nextMuted = !muted;
@@ -245,24 +307,37 @@ export function LiveOrderBoard({ initialOrders, completed, restaurantName, count
           <span aria-hidden="true" className="border-l border-border pl-2 text-muted-foreground">{muted ? "Muted" : "Sound on"}</span>
         </Button>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        {columns.map(({ statuses, title, tone, icon: Icon, border }) => {
-          const columnOrders = [...orders, ...completed].filter((order) => statuses.some((status) => status === order.status));
-          return (
-            <section key={title} aria-labelledby={`orders-${tone}`} className={cn("min-w-0 overflow-hidden rounded-surface border bg-card", border)}>
-              <h2 id={`orders-${tone}`} className={cn("flex items-center gap-2 border-b px-3 py-3 text-sm font-semibold xl:px-4 xl:text-base", border,
-                tone === "info" ? "bg-info-subtle text-info" : tone === "warning" ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success")}>
-                <Icon aria-hidden="true" className="size-4 shrink-0" />{title} ({columnOrders.length})
-              </h2>
-              <div className="space-y-2.5 bg-background/50 p-2.5 md:max-h-[35rem] md:overflow-y-auto md:overscroll-contain">
-                {columnOrders.map((order) => <OrderCard key={order.id} order={order} now={now} refresh={refresh}
-                  isNew={highlighted.has(order.id)} printKot={kotActions?.[order.id]} />)}
-                {!columnOrders.length && <p className="rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">No orders in this column.</p>}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <LayoutGroup id="order-board">
+        <div className="grid gap-3 md:grid-cols-3">
+          {columns.map(({ statuses, title, tone, icon: Icon, border }) => {
+            const columnOrders = [...displayed.values()].filter((order) => statuses.some((status) => status === order.status));
+            if (tone === "info") columnOrders.sort((first, second) =>
+              (priority.get(first.id) ?? Infinity) - (priority.get(second.id) ?? Infinity));
+            return (
+              <section key={title} aria-labelledby={`orders-${tone}`} className={cn("min-w-0 overflow-hidden rounded-surface border bg-card", border)}>
+                <h2 id={`orders-${tone}`} className={cn("flex items-center gap-2 border-b px-3 py-3 text-sm font-semibold xl:px-4 xl:text-base", border,
+                  tone === "info" ? "bg-info-subtle text-info" : tone === "warning" ? "bg-warning-subtle text-warning" : "bg-success-subtle text-success")}>
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />{title} ({columnOrders.length})
+                </h2>
+                <m.div layoutScroll className="relative flex flex-col gap-2.5 bg-background/50 p-2.5 md:max-h-[35rem] md:overflow-y-auto md:overscroll-contain">
+                  <AnimatePresence initial={false} custom={currentIds} mode={safe ? "popLayout" : "sync"}>
+                  {columnOrders.map((order) => {
+                    const elapsed = order.status === "PREPARING" && now !== null
+                      ? Math.max(0, Math.floor((now - Date.parse(order.createdAt)) / 60_000)) : null;
+                    return <OrderMotion key={order.id} id={order.id} safe={safe}
+                      entry={visual.entries.get(order.id)} status={order.status} revision={revision}>
+                      <OrderCard order={order} elapsed={elapsed} refresh={refresh}
+                        isNew={highlighted.has(order.id)} printKot={kotActions?.[order.id]} />
+                    </OrderMotion>;
+                  })}
+                  </AnimatePresence>
+                  {!columnOrders.length && <p className="rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">No orders in this column.</p>}
+                </m.div>
+              </section>
+            );
+          })}
+        </div>
+      </LayoutGroup>
     </div>
   );
 }

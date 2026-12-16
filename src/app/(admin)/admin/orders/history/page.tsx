@@ -1,6 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
+import { AdminRows } from "@/components/admin/admin-rows";
 import { AdminTable } from "@/components/admin/admin-table";
 import Link from "next/link";
 import { OrderDetailDrawer } from "@/components/admin/order-detail-drawer";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatAdminOrderDate, orderStatusLabels } from "@/lib/admin-orders";
 import { getAdminRestaurant } from "@/lib/admin-restaurant";
 import { getAdminOrderDetail, getAdminOrderHistory } from "@/services/order-admin.service";
@@ -108,7 +109,7 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
                   <TableHead>Customer</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Total</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <AdminRows name="Matching orders">
                 {history.orders.map((order) => (
                   <TableRow key={order.id} className="relative hover:bg-muted/70 focus-within:bg-muted/70">
                     <TableCell>
@@ -125,7 +126,7 @@ export default async function AdminOrderHistoryPage({ searchParams }: {
                     <TableCell className="md:text-right"><Price amount={Number(order.total)} /></TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
+              </AdminRows>
             </AdminTable>
         ) : <div className="p-4"><EmptyState title="No matching orders" description="Try a wider date range or clear your filters." /></div>}
         {history.pages > 1 && <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4" aria-label="Order history pagination">

@@ -4,6 +4,7 @@ import { Armchair, CircleCheck, Download, Plus, Printer, QrCode, ReceiptText, Tr
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { AdminTableCards } from "@/components/admin/admin-rows";
 import { AdminPageHeader } from "@/components/admin/admin-shell";
 import { AdminFeatureSlots, type AdminFeatureContent } from "@/components/admin/admin-feature-slots";
 import { KpiTile } from "@/components/admin/kpi-tile";
@@ -128,8 +129,7 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
           <KpiTile label="Active total" value={<Price amount={activePaise / 100} />} icon={ReceiptText} />
         </div>
       </section>
-      {liveTables.length ? (
-        <ul aria-label="Restaurant tables" className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <AdminTableCards name="Restaurant tables" mutable className="relative grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {liveTables.map((table) => {
             const code = qrByTable.get(table.id);
             const isFree = table.status === "FREE";
@@ -178,8 +178,8 @@ export function TableManager({ restaurantName, tables, nextNumber, codes, tableF
               </li>
             );
           })}
-        </ul>
-      ) : <EmptyState title="No tables yet" description="Add a table to create a customer QR code." />}
+        </AdminTableCards>
+      {!liveTables.length && <EmptyState title="No tables yet" description="Add a table to create a customer QR code." />}
     </div>
   );
 }

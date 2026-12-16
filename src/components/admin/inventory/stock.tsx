@@ -3,6 +3,7 @@
 import { Banknote, CircleAlert, Package, Plus, Search, TriangleAlert, Utensils } from "lucide-react";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { FormError } from "@/components/admin/form-error";
+import { useAdminFirstView } from "@/components/admin/admin-chart-motion";
 import { KpiTile } from "@/components/admin/kpi-tile";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -120,6 +121,25 @@ function StockDialog({ dialog, close, refresh, opener }: {
   </Dialog>;
 }
 
+function StockStatus({ item }: { item: AdminInventoryItem }) {
+  const first = useAdminFirstView(`stock-status-${item.id}-${item.status}`);
+  return <StatusBadge {...stockStyles[item.status]}
+    className={first && item.status !== "OK" ? "admin-stock-attention" : undefined} />;
+}
+
+function StockQuantity({ item }: { item: AdminInventoryItem }) {
+  const quantity = Number(item.quantity);
+  const threshold = Number(item.lowStockThreshold);
+  const fill = Math.max(0, Math.min(1, threshold > 0 ? quantity / (2 * threshold) : Number(quantity > 0)));
+  return <div className="space-y-1">
+    <span>{showQuantity(item.quantity, item.unit)}</span>
+    {item.isActive && <div aria-hidden="true" className="h-1 w-14 overflow-hidden rounded-full bg-control-border">
+      <div className={cn("admin-stock-fill h-full w-full origin-left rounded-full",
+        item.status === "OK" ? "bg-success" : "bg-warning")} style={{ transform: `scaleX(${fill})` }} />
+    </div>}
+  </div>;
+}
+
 export function StockTab({ items, report, status: initialStatus, refresh, navigate }: {
   items: AdminInventoryItem[]; report: InventoryReport; status: string;
   refresh: () => void; navigate: (tab: string, params?: Record<string, string>) => void;
@@ -175,14 +195,15 @@ export function StockTab({ items, report, status: initialStatus, refresh, naviga
       </div>
     </Card>
     <InventoryTable label="Ingredient stock" rows={shown} rowKey={(item) => item.id} empty="No ingredients match"
+      motionView={JSON.stringify([status, category, query.trim().toLowerCase()])}
       description={items.length ? "Change the category, status, or search." : "Add an ingredient to begin tracking stock."}
       columns={[
         { label: "Ingredient", primary: true, className: "md:min-w-32", render: (item) => item.name },
         { label: "Category", render: (item) => item.category },
-        { label: "On hand", className: "md:min-w-21", render: (item) => showQuantity(item.quantity, item.unit) },
+        { label: "On hand", className: "md:min-w-21", render: (item) => <StockQuantity item={item} /> },
         { label: "Reorder level", render: (item) => showQuantity(item.lowStockThreshold, item.unit) },
         { label: "Status", render: (item) => <div className="flex flex-wrap gap-1">
-          {item.isActive ? <StatusBadge {...stockStyles[item.status]} /> : <StatusBadge label="Archived" />}
+          {item.isActive ? <StockStatus key={item.status} item={item} /> : <StatusBadge label="Archived" />}
           {item.needsStockCount && <StatusBadge label="Needs count" tone="warning" />}
         </div> },
         { label: "Unit cost", className: "md:min-w-27", render: (item) => showCost(item.unitCost, item.unit) },

@@ -139,3 +139,151 @@
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="off"]) .motion-page .shared-loader-icon { animation: motion-spinner 320ms linear 1; }
 }
+
+.admin-order-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px solid var(--admin-active);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--warning) 9%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.admin-shell {
+  --admin-rail-scale: 0.2962963;
+  --admin-rail-edge: calc(4rem - 1px);
+}
+.admin-shell[data-rail-expanded="true"] {
+  --admin-rail-scale: 1;
+  --admin-rail-edge: calc(13.5rem - 1px);
+}
+@media (min-width: 80rem) {
+  .admin-shell:not([data-rail-expanded]) {
+    --admin-rail-scale: 1;
+    --admin-rail-edge: calc(13.5rem - 1px);
+  }
+}
+.admin-rail-backdrop { scale: var(--admin-rail-scale) 1; }
+.admin-rail-divider { translate: var(--admin-rail-edge) 0; }
+
+.admin-sheet { --admin-sheet-x: 6px; --admin-sheet-y: 0px; }
+.admin-sheet[data-sheet-side="left"] { --admin-sheet-x: -6px; }
+.admin-sheet[data-sheet-side="bottom"] { --admin-sheet-x: 0px; --admin-sheet-y: 6px; }
+.admin-switch[data-state="checked"] .admin-switch-track { opacity: 1; }
+.admin-switch-track { background: var(--switch-active, var(--primary)); }
+.admin-switch-thumb::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--switch-thumb-active, var(--primary-foreground));
+  opacity: 0;
+  content: "";
+}
+.admin-switch[data-state="checked"] .admin-switch-thumb::after { opacity: 1; }
+.admin-shell [aria-expanded="true"] > .admin-flag-chevron { rotate: 180deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) {
+    --admin-quick: 120ms;
+    --admin-standard: 180ms;
+    --admin-chart: 220ms;
+
+    .admin-page { animation: motion-page-in var(--admin-quick) ease-out both; }
+    .admin-rail-backdrop { transition: scale var(--admin-standard) var(--motion-out); }
+    .admin-rail-divider { transition: translate var(--admin-standard) var(--motion-out); }
+    .admin-page-alternate { animation-name: admin-page-in; }
+    .admin-page .shared-loader-icon { animation: admin-regenerating var(--admin-standard) ease-out; }
+    .admin-badge-bump { animation: admin-badge-bump var(--admin-quick) ease-out; }
+    .admin-attention { animation: admin-enter var(--admin-standard) var(--motion-out); }
+    .admin-attention-alternate { animation: admin-attention-in var(--admin-standard) var(--motion-out); }
+    .admin-row-first { animation: admin-enter var(--admin-standard) var(--motion-out) var(--admin-row-delay, 0ms) backwards; }
+    .admin-row-insert, .admin-order-enter { animation: admin-enter var(--admin-standard) var(--motion-out); }
+    .admin-order-highlight { animation: admin-highlight var(--admin-standard) ease-out; }
+    .admin-order-highlight-new { animation-duration: 1500ms; }
+    .admin-order-pending { animation: motion-opacity 120ms ease-out; }
+    .admin-live-pulse { animation: admin-live-pulse 3s ease-in-out infinite; }
+    .admin-stock-attention { animation: admin-stock-attention var(--admin-chart) ease-out; }
+    [data-insight-generation="odd"] .admin-insight-in {
+      animation: motion-opacity var(--admin-standard) ease-out var(--admin-row-delay, 0ms) backwards;
+    }
+    [data-insight-generation="even"] .admin-insight-in {
+      animation: admin-insight-fade var(--admin-standard) ease-out var(--admin-row-delay, 0ms) backwards;
+    }
+    .admin-regenerating { animation: admin-regenerating var(--admin-standard) ease-out; }
+    .admin-flag-chevron { transition: rotate var(--admin-quick) ease-out; }
+    [data-admin-chart] .admin-rating-fill, .admin-row-first .admin-rating-row.admin-rating-fill {
+      animation: motion-opacity var(--admin-quick) ease-out calc(var(--admin-row-delay, 0ms) + var(--admin-star-delay, 0ms)) both;
+    }
+
+    .admin-colour-layer, .admin-switch-track, .admin-switch-thumb::after {
+      transition: opacity var(--admin-quick) ease-out;
+    }
+    .admin-stock-fill { transition: transform var(--admin-standard) var(--motion-out); }
+    .admin-switch-thumb { transition: translate var(--admin-quick) var(--motion-out); }
+    .admin-insight-details {
+      transition: grid-template-rows var(--admin-standard) var(--motion-out), opacity var(--admin-quick) ease-out;
+    }
+
+    [data-admin-chart] .admin-chart-area {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: admin-chart-area var(--admin-chart) var(--motion-out);
+    }
+    [data-admin-chart] .admin-chart-bar { animation: admin-chart-fade var(--admin-chart) ease-out; }
+    [data-admin-chart="filter"] :is(.admin-chart-area, .admin-chart-bar) { animation-duration: 300ms; }
+    [data-admin-chart][data-alternate] .admin-chart-area { animation-name: admin-chart-area-alternate; }
+    [data-admin-chart][data-alternate] .admin-chart-bar { animation-name: admin-chart-fade-alternate; }
+
+    body:has(.admin-shell) .admin-dialog[data-state="open"] {
+      animation: admin-dialog-in var(--admin-standard) var(--motion-out);
+    }
+    body:has(.admin-shell) .admin-sheet[data-state="open"] {
+      animation: admin-sheet-in var(--admin-standard) var(--motion-out);
+    }
+    body:has(.admin-shell) .admin-dialog-overlay[data-state="open"] {
+      animation: motion-opacity var(--admin-quick) ease-out;
+    }
+    body:has(.admin-shell) .restaurant-toaster [data-sonner-toast][data-styled="true"] {
+      transition: transform var(--admin-standard) var(--motion-out), opacity var(--admin-standard) ease-out;
+    }
+
+    .admin-shell :is(button, a, [role="switch"], [role="tab"], summary, input, select, textarea),
+    body:has(.admin-shell) :is(.admin-dialog, .admin-sheet) :is(button, a, summary, input, select, textarea) {
+      transition: opacity var(--admin-quick) ease-out;
+    }
+    .admin-shell :is(button, a, summary):active:not(:disabled),
+    body:has(.admin-shell) :is(.admin-dialog, .admin-sheet) :is(button, a, summary):active:not(:disabled) {
+      opacity: 0.8;
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) :is(.admin-shell, .admin-dialog, .admin-sheet)
+    :is(button, a, summary, input, select, textarea):hover:not(:disabled):not(:active) { opacity: 0.94; }
+}
+
+@keyframes admin-page-in { from { opacity: 0.92; } }
+@keyframes admin-enter { from { translate: 0 6px; opacity: 0.76; } }
+@keyframes admin-attention-in { from { translate: 0 6px; opacity: 0.76; } }
+@keyframes admin-badge-bump { 50% { scale: 1.1; } }
+@keyframes admin-highlight { from { opacity: 0.85; } }
+@keyframes admin-live-pulse { 50% { opacity: 0.45; } }
+@keyframes admin-stock-attention { 50% { scale: 1.04; opacity: 0.75; } }
+@keyframes admin-insight-fade { from { opacity: 0; } }
+@keyframes admin-regenerating { from { rotate: -45deg; opacity: 0.65; } }
+@keyframes admin-dialog-in { from { scale: 0.99; opacity: 0.72; } }
+@keyframes admin-sheet-in { from { translate: var(--admin-sheet-x) var(--admin-sheet-y); opacity: 0.72; } }
+@keyframes admin-chart-area { from { scale: 0.8 1; opacity: 0.45; } }
+@keyframes admin-chart-area-alternate { from { scale: 0.8 1; opacity: 0.45; } }
+@keyframes admin-chart-fade { from { opacity: 0.45; } }
+@keyframes admin-chart-fade-alternate { from { opacity: 0.45; } }
+
+@media print {
+  .admin-shell *, .admin-shell *::before, .admin-shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

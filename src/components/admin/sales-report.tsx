@@ -78,17 +78,17 @@ export async function SalesReportContent({ restaurantId, period }: { restaurantI
   return (
     <div className="min-w-0 space-y-4" data-sales-report>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile label="Total revenue" value={formatINR(report.revenue)} icon={IndianRupee} featured
+        <KpiTile label="Total revenue" value={report.revenue} format="currency" icon={IndianRupee} featured
           change={report.change.revenue === null ? undefined : report.change.revenue / 100}
           comparison="vs previous period" detail={report.change.revenue === null ? "No previous data" : undefined} />
-        <KpiTile label="Paid orders" value={count.format(report.orders)} icon={ReceiptText}
+        <KpiTile label="Paid orders" value={report.orders} format="count" icon={ReceiptText}
           change={report.change.orders === null ? undefined : report.change.orders / 100}
           comparison="vs previous period" detail={report.change.orders === null ? "No previous data" : undefined} />
-        <KpiTile label="Average order value" value={report.orders ? formatINR(report.averageOrderValue) : "—"} icon={ChartNoAxesCombined}
+        <KpiTile label="Average order value" value={report.orders ? report.averageOrderValue : "—"} format="currency" icon={ChartNoAxesCombined}
           change={!report.orders || report.change.averageOrderValue === null ? undefined : report.change.averageOrderValue / 100}
           comparison="vs previous period"
           detail={report.change.averageOrderValue === null ? "No previous data" : !report.orders ? "No paid orders" : undefined} />
-        <KpiTile label="Average rating" value={report.averageRating === null ? "—" : `${rating.format(report.averageRating)} / 5`} icon={Star}
+        <KpiTile label="Average rating" value={report.averageRating ?? "—"} format="rating" icon={Star}
           change={ratingChange} comparison="vs previous period"
           detail={<>{count.format(report.feedbackCount)} {report.feedbackCount === 1 ? "review" : "reviews"}
             {!report.previousRating && <span className="block">No previous data</span>}
@@ -96,7 +96,7 @@ export async function SalesReportContent({ restaurantId, period }: { restaurantI
       </div>
       {report.orders ? (
         <>
-          <SalesCharts dailyRevenue={report.dailyRevenue} hourlyOrders={report.hourlyOrders} />
+          <SalesCharts revision={`${period.period}:${period.from}:${period.to}`} dailyRevenue={report.dailyRevenue} hourlyOrders={report.hourlyOrders} />
           <div className="grid gap-4 xl:grid-cols-2">
             <RankedItems title="Top selling items" items={report.topItems} />
             {!!report.bottomItems.length && <RankedItems title="Bottom selling items" items={report.bottomItems} />}

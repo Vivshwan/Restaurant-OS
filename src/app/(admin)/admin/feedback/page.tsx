@@ -5,10 +5,13 @@ import Form from "next/form";
 import Link from "next/link";
 import { CircleAlert, Download, MessageSquare, Star, ThumbsDown, ThumbsUp } from "lucide-react";
 import { AdminFeatureSlots } from "@/components/admin/admin-feature-slots";
+import { AdminRows } from "@/components/admin/admin-rows";
 import { AdminTable } from "@/components/admin/admin-table";
 import { KpiTile } from "@/components/admin/kpi-tile";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FeedbackCharts } from "@/components/admin/feedback-charts";
+import { AdminChartMotion } from "@/components/admin/admin-chart-motion";
+import type { CSSProperties } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -28,7 +31,6 @@ export const metadata: Metadata = { title: "Feedback" };
 const feedbackPath = "/admin/feedback";
 const count = new Intl.NumberFormat("en-IN");
 const score = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-const percent = new Intl.NumberFormat("en-IN", { style: "percent", maximumFractionDigits: 1 });
 
 export default async function FeedbackPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -62,7 +64,7 @@ export default async function FeedbackPage({ searchParams }: {
   return (
     <>
       <Card className="p-4" aria-label="Feedback filters">
-        <Form action={feedbackPath} className="flex flex-wrap items-end gap-3 [&_input[type=date]]:h-11 [&_input[type=date]]:text-sm"
+        <Form data-admin-chart-filter action={feedbackPath} className="flex flex-wrap items-end gap-3 [&_input[type=date]]:h-11 [&_input[type=date]]:text-sm"
           key={`${filters.tab}:${filters.rating}:${filters.commentsOnly}:${period.from}:${period.to}`}>
           {filters.tab === "attention" && <input type="hidden" name="tab" value="attention" />}
           <div className="grid gap-2">
@@ -104,18 +106,20 @@ export default async function FeedbackPage({ searchParams }: {
       {overview && list && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiTile label="Average rating" value={overview.average === null ? "—" : `${score.format(overview.average)} / 5`}
-              icon={Star} featured detail={overview.average !== null && <RatingStars rating={overview.average} showNumber={false} />} />
-            <KpiTile label="Total reviews" value={count.format(overview.total)} icon={MessageSquare}
+            <KpiTile label="Average rating" value={overview.average ?? "—"} format="rating"
+              icon={Star} featured detail={<AdminChartMotion name="feedback-average-stars" visible={overview.average !== null}>
+                {overview.average !== null && <RatingStars rating={overview.average} showNumber={false} />}
+              </AdminChartMotion>} />
+            <KpiTile label="Total reviews" value={overview.total} format="count" icon={MessageSquare}
               change={reviewChange} comparison="vs previous period" />
-            <KpiTile label="Positive reviews" value={overview.positiveShare === null ? "—" : percent.format(overview.positiveShare)}
+            <KpiTile label="Positive reviews" value={overview.positiveShare ?? "—"} format="percent"
               icon={ThumbsUp} detail={`${count.format(overview.positive)} reviews with 4 or 5 stars`} />
-            <KpiTile label="Critical reviews" value={count.format(overview.low)} icon={ThumbsDown}
+            <KpiTile label="Critical reviews" value={overview.low} format="count" icon={ThumbsDown}
               detail={overview.low > 0 && <span className="inline-flex items-center gap-1 text-destructive">
                 <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" /> Action required
               </span>} />
           </div>
-          {overview.total > 0 && <FeedbackCharts distribution={overview.distribution} weeks={overview.weeks} />}
+          <FeedbackCharts revision={`${period.from}:${period.to}`} visible={overview.total > 0} distribution={overview.distribution} weeks={overview.weeks} />
           <Card className="min-w-0 overflow-hidden" aria-labelledby="feedback-reviews">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
               <h2 className="text-panel" id="feedback-reviews">Recent comments and actionable feedback</h2>
@@ -134,7 +138,7 @@ export default async function FeedbackPage({ searchParams }: {
                 <TableHeader><TableRow>
                   <TableHead>Table</TableHead><TableHead>Comment</TableHead><TableHead>Rating</TableHead><TableHead>Date and time</TableHead>
                 </TableRow></TableHeader>
-                <TableBody>
+                <AdminRows name="Recent comments and actionable feedback">
                   {list.reviews.map((review) => (
                     <TableRow key={review.id} className={cn(review.rating <= 2 && "bg-danger-subtle/40")}>
                       <TableCell className="whitespace-nowrap font-semibold">Table {review.tableNumber}</TableCell>
@@ -150,7 +154,7 @@ export default async function FeedbackPage({ searchParams }: {
                         </details>}
                       </TableCell>
                       <TableCell>
-                        <RatingStars rating={review.rating} />
+                        <RatingStars rating={review.rating} row />
                         {review.rating <= 2 && <StatusBadge tone="danger" label="Low rating" className="mt-1 whitespace-nowrap" />}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -158,7 +162,7 @@ export default async function FeedbackPage({ searchParams }: {
                       </TableCell>
                     </TableRow>
                   ))}
-                </TableBody>
+                </AdminRows>
               </AdminTable>
             ) : <EmptyState title={overview.total ? "No matching reviews" : "No reviews in this period"}
               description={overview.total ? "Try changing the review filters." : "Choose another date range to view feedback."} />}
@@ -178,13 +182,14 @@ export default async function FeedbackPage({ searchParams }: {
   );
 }
 
-function RatingStars({ rating, showNumber = true }: { rating: number; showNumber?: boolean }) {
+function RatingStars({ rating, showNumber = true, row = false }: { rating: number; showNumber?: boolean; row?: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
       <span aria-hidden="true" className="flex gap-0.5">
         {Array.from({ length: 5 }, (_, index) => (
           <Star key={index} className={cn("size-3.5",
-            index < Math.round(rating) ? "fill-accent-text text-accent-text" : "text-muted-foreground")} />
+            index < Math.round(rating) ? "admin-rating-fill fill-accent-text text-accent-text" : "text-muted-foreground",
+            row && "admin-rating-row")} style={{ "--admin-star-delay": `${index * 40}ms` } as CSSProperties} />
         ))}
       </span>
       {showNumber && <span className="whitespace-nowrap tabular-nums">{score.format(rating)} / 5</span>}

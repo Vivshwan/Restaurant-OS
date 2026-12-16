@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
 
-export function PageTransition({ children }: { children: ReactNode }) {
-  return <div className="motion-page">{children}</div>;
+export function PageTransition({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`motion-page ${className}`}>{children}</div>;
 }

@@ -22,7 +22,8 @@ export function SheetContent({ side = "right", motionOverlay = false, className,
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={cn(dialogOverlayClass, motionOverlay && "motion-drawer-overlay")} />
       <DialogPrimitive.Content
-        className={cn("fixed z-50 flex flex-col overflow-y-auto border-border bg-card text-foreground shadow-overlay", sides[side], className)}
+        data-sheet-side={side}
+        className={cn("admin-sheet fixed z-50 flex flex-col overflow-y-auto border-border bg-card text-foreground shadow-overlay", sides[side], className)}
         {...props}
       >
         {children}
